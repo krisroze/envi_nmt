@@ -1,0 +1,26 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Large model checkpoints & raw/processed datasets (exceed GitHub limits)
+checkpoints/
+*.pt
+*.pth
+*.bin
+*.safetensors
+data/raw/
+data/processed/
+*.zip
+*.archive
+
+# Keep outputs/ plots and metrics tracked!
+!outputs/*.png
+!outputs/*.json
+!outputs/*.tex

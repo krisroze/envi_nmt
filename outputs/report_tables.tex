@@ -1,0 +1,39 @@
+% ===================================================================
+% LaTeX Quantitative & Qualitative Comparison Tables (UTF-8 / VnTeX)
+% ===================================================================
+\begin{table}[htbp]
+\centering
+\caption{Quantitative Evaluation on IWSLT'15 English--Vietnamese Test Set (\texttt{tst2013}).}
+\label{tab:nmt_quantitative}
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Model Architecture} & \textbf{Tokenizer} & \textbf{Test Loss} $\downarrow$ & \textbf{Test PPL} $\downarrow$ & \textbf{BLEU (Greedy)} $\uparrow$ & \textbf{BLEU (Beam $K=4$)} $\uparrow$ \\
+\midrule
+Pretrained EnViT5 (Baseline) & Sentencepiece & 1.0318 & -- & 39.63 & \textbf{39.70} \\
+BiLSTM + Bahdanau (BPE) & Bpe & 2.5563 & 12.89 & 25.91 & \textbf{26.71} \\
+Transformer (BPE) & Bpe & 2.2288 & 9.29 & 27.52 & \textbf{28.63} \\
+Transformer (SentencePiece) & Sentencepiece & 1.9120 & 6.77 & 27.44 & \textbf{28.30} \\
+Transformer (Word) & Word & 2.1603 & 8.67 & 27.65 & \textbf{28.43} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Qualitative Translation Comparison on Sample Input Sentence.}
+\label{tab:nmt_qualitative}
+\begin{tabular}{lp{10.5cm}}
+\toprule
+\textbf{System} & \textbf{Sentence / Translation} \\
+\midrule
+\textbf{Source (En)} & \textit{When I was little, I thought my country was the best on the planet.} \\
+\textbf{Reference (Vi)} & \textit{Khi tôi còn nhỏ, tôi nghĩ đất nước mình là tuyệt vời nhất trên hành tinh này.} \\
+\midrule
+Pretrained EnViT5 (Baseline) & Khi tôi còn nhỏ , tôi nghĩ đất nước mình là tốt nhất trên hành tinh này \\
+BiLSTM + Bahdanau (BPE) & Khi tôi còn nhỏ , tôi nghĩ đất nước tôi là người giỏi nhất trên hành tinh . \\
+Transformer (BPE) & Khi tôi còn nhỏ , tôi nghĩ đất nước tôi là người giỏi nhất trên hành tinh . \\
+Transformer (SentencePiece) & Khi tôi còn nhỏ , tôi nghĩ đất nước tôi là người tốt nhất trên hành tinh này . \\
+Transformer (Word) & Khi tôi còn nhỏ, tôi nghĩ đất nước tôi là người tốt nhất trên hành tinh. \\
+\bottomrule
+\end{tabular}
+\end{table}

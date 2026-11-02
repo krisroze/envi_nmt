@@ -1,0 +1,59 @@
+# configs.py
+from dataclasses import dataclass
+from pathlib import Path
+import torch
+
+
+@dataclass
+class NMTConfig:
+    # --- Project Paths ---
+    root_dir: Path = Path(__file__).parent
+    raw_data_dir: Path = root_dir / "data" / "raw"
+    processed_data_dir: Path = root_dir / "data" / "processed"
+    checkpoint_dir: Path = root_dir / "checkpoints"
+
+    # --- Shared Special Token Schema (Strictly Enforced) ---
+    pad_token: str = "<pad>"
+    sos_token: str = "<sos>"
+    eos_token: str = "<eos>"
+    unk_token: str = "<unk>"
+
+    pad_idx: int = 0
+    sos_idx: int = 1
+    eos_idx: int = 2
+    unk_idx: int = 3
+
+    # --- Tokenizer & Data Settings ---
+    tokenizer_type: str = "bpe"      # Options: "word", "bpe", "sentencepiece"
+    src_vocab_size: int = 16000      # Compact vocab for fast single-GPU softmax
+    trg_vocab_size: int = 16000
+    min_freq: int = 2
+    max_seq_len: int = 100           # Max subword length for training filter
+
+    # --- Shared Model Hyperparameters (T4 / P100 GPU Optimized) ---
+    model_type: str = "transformer"  # Options: "seq2seq_lstm", "transformer"
+    d_model: int = 256               # Embedding & hidden dimension
+    n_heads: int = 8                 # Transformer attention heads (256 / 8 = 32 d_k)
+    num_layers: int = 3              # Encoder & Decoder layers
+    d_ff: int = 1024                 # Transformer Feed-Forward dimension
+    dropout: float = 0.1
+    attn_type: str = "bahdanau"      # For LSTM: "bahdanau" or "luong"
+
+    # --- Training Hyperparameters ---
+    batch_size: int = 64
+    num_epochs: int = 15
+    learning_rate: float = 5e-4      # Base LR for AdamW / LSTM
+    warmup_steps: int = 4000         # For Transformer Noam Scheduler
+    clip_grad_norm: float = 1.0
+    label_smoothing: float = 0.1
+    teacher_forcing_ratio: float = 0.5  # Used by Seq2Seq LSTM
+
+    # --- Hardware ---
+    device: str = "cuda" if torch.cuda.is_available() else "cpu"
+    use_amp: bool = torch.cuda.is_available()  # Mixed precision (FP16)
+    seed: int = 42
+
+    def __post_init__(self):
+        self.raw_data_dir.mkdir(parents=True, exist_ok=True)
+        self.processed_data_dir.mkdir(parents=True, exist_ok=True)
+        self.checkpoint_dir.mkdir(parents=True, exist_ok=True)

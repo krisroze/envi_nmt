@@ -1,0 +1,16 @@
+{
+  "experiment": "pretrained_envit5",
+  "model_type": "pretrained_envit5",
+  "tokenizer_type": "sentencepiece",
+  "test_loss": 1.0317749620437622,
+  "test_ppl": 0.0,
+  "test_bleu_greedy": 39.62510705193833,
+  "test_bleu_beam": 39.702337930425344,
+  "sample_en": "When I was little, I thought my country was the best on the planet.",
+  "sample_pred_vi": "Khi tôi còn nhỏ , tôi nghĩ đất nước mình là tốt nhất trên hành tinh này",
+  "history": {
+    "train_loss": [
+      1.0317749620437622
+    ]
+  }
+}
