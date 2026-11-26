@@ -2,13 +2,14 @@
 import argparse
 import json
 import random
+import time
 import numpy as np
 import torch
 
 from configs import NMTConfig
 from dataset import build_dataloaders
 from decoding import translate_and_visualize
-from engine import NMTTrainer
+from engine import NMTTrainer, build_exp_tag
 from models.seq2seq_lstm import Seq2SeqLSTM
 from models.transformer import Transformer, plot_multihead_attention
 
@@ -39,11 +40,19 @@ def main():
     parser.add_argument("--n_heads", type=int, default=8)
     parser.add_argument("--num_layers", type=int, default=3)
     parser.add_argument("--d_ff", type=int, default=1024)
+    parser.add_argument("--dropout", type=float, default=0.1)
+    parser.add_argument("--label_smoothing", type=float, default=0.1)
+    parser.add_argument("--teacher_forcing_ratio", type=float, default=1.0)
+    parser.add_argument("--no_pos_enc", action="store_true", help="Disable PositionalEncoding in Transformer (ablation)")
     parser.add_argument("--batch_size", type=int, default=128)
-    parser.add_argument("--epochs", type=int, default=15)
+    parser.add_argument("--epochs", type=int, default=20)
     parser.add_argument("--lr", type=float, default=1e-3)
     parser.add_argument("--warmup_steps", type=int, default=4000)
     parser.add_argument("--beam_size", type=int, default=4)
+    parser.add_argument("--exp_tag", type=str, default=None, help="Optional custom experiment tag for checkpoints/logs")
+    parser.add_argument("--use_wandb", action="store_true", help="Log training curves to Weights & Biases")
+    parser.add_argument("--wandb_project", type=str, default="envi-nmt-iwslt15")
+    parser.add_argument("--no_tensorboard", action="store_true", help="Disable TensorBoard logging")
     parser.add_argument("--eval_only", action="store_true", help="Skip training and evaluate best checkpoint")
     parser.add_argument("--resume", action="store_true", help="Resume training from last checkpoint")
     args = parser.parse_args()
@@ -56,11 +65,17 @@ def main():
         n_heads=args.n_heads,
         num_layers=args.num_layers,
         d_ff=args.d_ff,
+        dropout=args.dropout,
+        label_smoothing=args.label_smoothing,
+        use_pos_enc=(not args.no_pos_enc),
         batch_size=args.batch_size,
         num_epochs=args.epochs,
         learning_rate=args.lr,
         warmup_steps=args.warmup_steps,
-        teacher_forcing_ratio=1.0,
+        teacher_forcing_ratio=args.teacher_forcing_ratio,
+        use_tensorboard=(not args.no_tensorboard),
+        use_wandb=args.use_wandb,
+        wandb_project=args.wandb_project,
     )
     set_seed(cfg.seed)
 
@@ -68,17 +83,12 @@ def main():
     train_loader, val_loader, test_loader, src_tok, trg_tok = build_dataloaders(cfg)
 
     # 2. Initialize Model & Trainer
+    exp_tag = args.exp_tag or build_exp_tag(cfg)
     model = build_model(cfg, src_tok.vocab_size, trg_tok.vocab_size)
-    trainer = NMTTrainer(model, cfg, src_tok, trg_tok)
-
-    exp_tag = (
-        f"{cfg.model_type}_{cfg.attn_type}_{cfg.tokenizer_type}"
-        if cfg.model_type == "seq2seq_lstm"
-        else f"{cfg.model_type}_{cfg.tokenizer_type}"
-    )
+    trainer = NMTTrainer(model, cfg, src_tok, trg_tok, exp_tag=exp_tag)
 
     if args.resume:
-        last_ckpt = cfg.checkpoint_dir / f"{cfg.model_type}_{cfg.tokenizer_type}_last.pt"
+        last_ckpt = cfg.checkpoint_dir / f"{exp_tag}_last.pt"
         if last_ckpt.exists():
             trainer.load_checkpoint(last_ckpt)
 
@@ -87,23 +97,41 @@ def main():
         trainer.fit(train_loader, val_loader)
 
     # 4. Load Best Checkpoint for Official Test Set (tst2013) Evaluation
-    best_ckpt = cfg.checkpoint_dir / f"{cfg.model_type}_{cfg.tokenizer_type}_best.pt"
+    best_ckpt = cfg.checkpoint_dir / f"{exp_tag}_best.pt"
     if best_ckpt.exists():
         trainer.load_checkpoint(best_ckpt)
 
     print(f"\nEvaluating {exp_tag.upper()} on Test Set (tst2013)...")
     test_loss, test_ppl = trainer.evaluate_loss(test_loader)
+
+    t0 = time.time()
     greedy_bleu, greedy_hyps, refs = trainer.evaluate_bleu(test_loader, decode_method="greedy")
+    greedy_time_sec = time.time() - t0
+
+    t0 = time.time()
     beam_bleu, beam_hyps, _ = trainer.evaluate_bleu(
         test_loader, decode_method="beam", beam_size=args.beam_size
+    )
+    beam_time_sec = time.time() - t0
+
+    trainer.log_metrics(
+        {
+            "test/loss": test_loss,
+            "test/ppl": test_ppl,
+            "test/bleu_greedy": greedy_bleu,
+            "test/bleu_beam": beam_bleu,
+            "test/greedy_time_sec": greedy_time_sec,
+            "test/beam_time_sec": beam_time_sec,
+        }
     )
 
     print("=" * 65)
     print(f"FINAL TEST RESULTS [{exp_tag.upper()}]")
+    print(f"  Trainable Params:        {trainer.num_params:,}")
     print(f"  Test Loss:               {test_loss:.4f}")
     print(f"  Test Perplexity (PPL):   {test_ppl:.2f}")
-    print(f"  Test BLEU (Greedy):      {greedy_bleu:.2f}")
-    print(f"  Test BLEU (Beam K={args.beam_size}):    {beam_bleu:.2f}")
+    print(f"  Test BLEU (Greedy):      {greedy_bleu:.2f} ({greedy_time_sec:.1f}s)")
+    print(f"  Test BLEU (Beam K={args.beam_size}):    {beam_bleu:.2f} ({beam_time_sec:.1f}s)")
     print("=" * 65)
 
     # 5. Generate & Save 2D Attention Alignment Heatmap on a Sample Sentence
@@ -137,11 +165,50 @@ def main():
             save_path=out_dir / f"multihead_{exp_tag}.png",
         )
 
-    # 6. Save JSON Metrics Summary for Phase 5 Report Tables
+    # 6. Save Full Test Predictions for Quantitative Error Analysis
+    test_src_lines = list(test_loader.dataset.src_lines)
+    preds_path = out_dir / f"preds_{exp_tag}.json"
+    with open(preds_path, "w", encoding="utf-8") as f:
+        json.dump(
+            {
+                "experiment": exp_tag,
+                "beam_size": args.beam_size,
+                "src": test_src_lines,
+                "ref": refs,
+                "greedy_pred": greedy_hyps,
+                "beam_pred": beam_hyps,
+            },
+            f,
+            indent=2,
+            ensure_ascii=False,
+        )
+    print(f"[Done] Saved full tst2013 predictions to {preds_path}")
+
+    # 7. Save JSON Metrics Summary for Report Tables
+    gpu_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"
     summary = {
         "experiment": exp_tag,
         "model_type": cfg.model_type,
+        "attn_type": cfg.attn_type if cfg.model_type == "seq2seq_lstm" else None,
         "tokenizer_type": cfg.tokenizer_type,
+        "num_params": trainer.num_params,
+        "hardware": gpu_name,
+        "hyperparams": {
+            "d_model": cfg.d_model,
+            "n_heads": cfg.n_heads,
+            "num_layers": cfg.num_layers,
+            "d_ff": cfg.d_ff,
+            "dropout": cfg.dropout,
+            "label_smoothing": cfg.label_smoothing,
+            "use_pos_enc": cfg.use_pos_enc,
+            "teacher_forcing_ratio": cfg.teacher_forcing_ratio,
+            "batch_size": cfg.batch_size,
+            "epochs": cfg.num_epochs,
+            "beam_size": args.beam_size,
+        },
+        "total_train_time_sec": trainer.total_train_time_sec,
+        "greedy_time_sec": greedy_time_sec,
+        "beam_time_sec": beam_time_sec,
         "test_loss": test_loss,
         "test_ppl": test_ppl,
         "test_bleu_greedy": greedy_bleu,
@@ -154,6 +221,8 @@ def main():
     with open(summary_path, "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2, ensure_ascii=False)
     print(f"[Done] Saved full metrics summary to {summary_path}")
+
+    trainer.close_loggers()
 
 
 if __name__ == "__main__":

@@ -38,6 +38,13 @@ class NMTConfig:
     d_ff: int = 1024                 # Transformer Feed-Forward dimension
     dropout: float = 0.1
     attn_type: str = "bahdanau"      # For LSTM: "bahdanau" or "luong"
+    use_pos_enc: bool = True         # For Transformer ablation (with/without PositionalEncoding)
+
+    # --- Experiment Tracking (TensorBoard / W&B) ---
+    use_tensorboard: bool = True
+    use_wandb: bool = False
+    wandb_project: str = "envi-nmt-iwslt15"
+    log_dir: Path = root_dir / "runs"
 
     # --- Training Hyperparameters ---
     batch_size: int = 64
@@ -57,3 +64,4 @@ class NMTConfig:
         self.raw_data_dir.mkdir(parents=True, exist_ok=True)
         self.processed_data_dir.mkdir(parents=True, exist_ok=True)
         self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
+        self.log_dir.mkdir(parents=True, exist_ok=True)

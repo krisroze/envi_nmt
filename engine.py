@@ -1,4 +1,5 @@
 # engine.py
+from dataclasses import asdict
 import math
 import time
 from pathlib import Path
@@ -14,6 +15,26 @@ from configs import NMTConfig
 from dataset import UnifiedTokenizer
 from decoding import beam_search_decode, greedy_decode_batch
 from models.base_model import BaseNMTModel
+
+try:
+    from torch.utils.tensorboard import SummaryWriter
+except ImportError:
+    SummaryWriter = None
+
+try:
+    import wandb
+except ImportError:
+    wandb = None
+
+
+def build_exp_tag(cfg: NMTConfig) -> str:
+    """Builds a unique, collision-free experiment tag including attention & ablation flags."""
+    if cfg.model_type.lower() == "seq2seq_lstm":
+        return f"{cfg.model_type}_{cfg.attn_type}_{cfg.tokenizer_type}"
+    tag = f"{cfg.model_type}_{cfg.tokenizer_type}"
+    if not cfg.use_pos_enc:
+        tag += "_nopos"
+    return tag
 
 
 # =====================================================================
@@ -70,12 +91,15 @@ class NMTTrainer:
         src_tokenizer: UnifiedTokenizer,
         trg_tokenizer: UnifiedTokenizer,
         use_noam_scheduler: Optional[bool] = None,
+        exp_tag: Optional[str] = None,
     ):
         self.cfg = cfg
+        self.exp_tag = exp_tag or build_exp_tag(cfg)
         self.device = torch.device(cfg.device)
         self.model = model.to(self.device)
         self.src_tokenizer = src_tokenizer
         self.trg_tokenizer = trg_tokenizer
+        self.num_params = sum(p.numel() for p in self.model.parameters() if p.requires_grad)
 
         # Default to Noam scheduler for Transformer, standard AdamW + ReduceLROnPlateau for LSTM
         if use_noam_scheduler is None:
@@ -128,8 +152,58 @@ class NMTTrainer:
             "val_loss": [],
             "val_ppl": [],
             "val_bleu": [],
+            "lr": [],
+            "epoch_time_sec": [],
         }
         self.best_val_bleu: float = -1.0
+        self.total_train_time_sec: float = 0.0
+
+        # Experiment Tracking (TensorBoard & Weights & Biases)
+        self.tb_writer = None
+        if cfg.use_tensorboard:
+            if SummaryWriter is not None:
+                tb_dir = cfg.log_dir / self.exp_tag
+                self.tb_writer = SummaryWriter(log_dir=str(tb_dir))
+                print(f"[Logger] TensorBoard logging enabled -> {tb_dir}")
+            else:
+                print("[Logger] Warning: 'tensorboard' not installed; skipping TensorBoard logging.")
+
+        self.wandb_run = None
+        if cfg.use_wandb:
+            if wandb is not None:
+                wandb_cfg = {
+                    k: str(v) if isinstance(v, Path) else v
+                    for k, v in asdict(cfg).items()
+                }
+                wandb_cfg["num_params"] = self.num_params
+                self.wandb_run = wandb.init(
+                    project=cfg.wandb_project,
+                    name=self.exp_tag,
+                    config=wandb_cfg,
+                    reinit=True,
+                )
+                print(f"[Logger] Weights & Biases enabled -> project='{cfg.wandb_project}', run='{self.exp_tag}'")
+            else:
+                print("[Logger] Warning: 'wandb' not installed; skipping W&B logging.")
+
+    def log_metrics(self, metrics: Dict[str, float], step: Optional[int] = None) -> None:
+        if self.tb_writer is not None:
+            for k, v in metrics.items():
+                self.tb_writer.add_scalar(k, v, global_step=step)
+            self.tb_writer.flush()
+        if self.wandb_run is not None:
+            payload = dict(metrics)
+            if step is not None:
+                payload["epoch"] = step
+            self.wandb_run.log(payload)
+
+    def close_loggers(self) -> None:
+        if self.tb_writer is not None:
+            self.tb_writer.close()
+            self.tb_writer = None
+        if self.wandb_run is not None:
+            self.wandb_run.finish()
+            self.wandb_run = None
 
     def train_epoch(self, train_loader: DataLoader, epoch: int) -> float:
         self.model.train()
@@ -308,10 +382,10 @@ class NMTTrainer:
         return ckpt["epoch"]
 
     def fit(self, train_loader: DataLoader, val_loader: DataLoader) -> Dict[str, List[float]]:
-        tag = f"{self.cfg.model_type}_{self.cfg.tokenizer_type}"
+        tag = self.exp_tag
         print(
             f"\n[Trainer] Starting training for {tag.upper()} on {self.device} "
-            f"(AMP={self.use_amp}, Params={sum(p.numel() for p in self.model.parameters() if p.requires_grad):,})"
+            f"(AMP={self.use_amp}, Params={self.num_params:,})"
         )
 
         for epoch in range(1, self.cfg.num_epochs + 1):
@@ -323,12 +397,29 @@ class NMTTrainer:
             if not self.use_noam:
                 self.scheduler.step(val_bleu)
 
+            elapsed = time.time() - t0
+            cur_lr = self.optimizer.param_groups[0]["lr"]
+            self.total_train_time_sec += elapsed
+
             self.history["train_loss"].append(train_loss)
             self.history["val_loss"].append(val_loss)
             self.history["val_ppl"].append(val_ppl)
             self.history["val_bleu"].append(val_bleu)
+            self.history["lr"].append(cur_lr)
+            self.history["epoch_time_sec"].append(elapsed)
 
-            elapsed = time.time() - t0
+            self.log_metrics(
+                {
+                    "train/loss": train_loss,
+                    "train/lr": cur_lr,
+                    "train/epoch_time_sec": elapsed,
+                    "val/loss": val_loss,
+                    "val/ppl": val_ppl,
+                    "val/bleu_greedy": val_bleu,
+                },
+                step=epoch,
+            )
+
             print(
                 f"Epoch {epoch:02d}/{self.cfg.num_epochs:02d} ({elapsed:.1f}s) | "
                 f"Train Loss: {train_loss:.4f} | Val Loss: {val_loss:.4f} | "

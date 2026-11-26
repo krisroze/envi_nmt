@@ -11,6 +11,8 @@ env/
 
 # Large model checkpoints & raw/processed datasets (exceed GitHub limits)
 checkpoints/
+runs/
+wandb/
 *.pt
 *.pth
 *.bin

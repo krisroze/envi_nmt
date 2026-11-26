@@ -1,5 +1,7 @@
 import argparse
 import json
+import math
+import time
 from pathlib import Path
 from typing import List, Tuple
 
@@ -18,6 +20,16 @@ from transformers import (
 
 from configs import NMTConfig
 from dataset import download_iwslt15, prepare_parallel_corpus
+
+try:
+    from torch.utils.tensorboard import SummaryWriter
+except ImportError:
+    SummaryWriter = None
+
+try:
+    import wandb
+except ImportError:
+    wandb = None
 
 
 def load_envit5_tokenizer(model_name: str) -> PreTrainedTokenizerFast:
@@ -69,6 +81,51 @@ class EnViT5Dataset(Dataset):
 
     def __getitem__(self, idx: int) -> Tuple[str, str]:
         return self.src_lines[idx], self.trg_lines[idx]
+
+
+@torch.no_grad()
+def evaluate_envit5_loss(
+    model,
+    tokenizer,
+    src_lines: List[str],
+    trg_lines: List[str],
+    device: torch.device,
+    batch_size: int = 32,
+    max_len: int = 128,
+) -> Tuple[float, float]:
+    """Computes actual cross-entropy loss and perplexity on the evaluation split."""
+    model.eval()
+    eval_ds = EnViT5Dataset(src_lines, trg_lines)
+    eval_loader = DataLoader(eval_ds, batch_size=batch_size, shuffle=False)
+    total_loss = 0.0
+
+    for src_batch, trg_batch in tqdm(eval_loader, desc="Eval EnViT5 Loss", leave=False):
+        model_inputs = tokenizer(
+            list(src_batch),
+            max_length=max_len,
+            padding=True,
+            truncation=True,
+            return_tensors="pt",
+        )
+        model_inputs = {
+            k: v.to(device) for k, v in model_inputs.items() if k in ("input_ids", "attention_mask")
+        }
+        labels = tokenizer(
+            list(trg_batch),
+            max_length=max_len,
+            padding=True,
+            truncation=True,
+            return_tensors="pt",
+        ).input_ids.to(device)
+        labels[labels == tokenizer.pad_token_id] = -100
+
+        with torch.amp.autocast("cuda", enabled=(device.type == "cuda")):
+            outputs = model(**model_inputs, labels=labels)
+        total_loss += outputs.loss.item()
+
+    avg_loss = total_loss / max(1, len(eval_loader))
+    ppl = math.exp(min(avg_loss, 100.0))
+    return avg_loss, ppl
 
 
 @torch.no_grad()
@@ -126,9 +183,14 @@ def main():
     parser.add_argument("--grad_accum", type=int, default=2)
     parser.add_argument("--lr", type=float, default=3e-5)
     parser.add_argument("--max_train_samples", type=int, default=30000)
+    parser.add_argument("--exp_tag", type=str, default=None)
+    parser.add_argument("--use_wandb", action="store_true", help="Log metrics to Weights & Biases")
+    parser.add_argument("--wandb_project", type=str, default="envi-nmt-iwslt15")
+    parser.add_argument("--no_tensorboard", action="store_true", help="Disable TensorBoard logging")
     args = parser.parse_args()
 
     cfg = NMTConfig()
+    exp_tag = args.exp_tag or ("pretrained_envit5_zeroshot" if args.epochs == 0 else "pretrained_envit5")
     device = torch.device(cfg.device)
     download_iwslt15(cfg)
 
@@ -150,8 +212,33 @@ def main():
     print(f"[Pretrained] Loading {args.model_name} on {device}...")
     tokenizer = load_envit5_tokenizer(args.model_name)
     model = AutoModelForSeq2SeqLM.from_pretrained(args.model_name).to(device)
+    num_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
+
+    tb_writer = None
+    if not args.no_tensorboard and SummaryWriter is not None:
+        tb_dir = cfg.log_dir / exp_tag
+        tb_writer = SummaryWriter(log_dir=str(tb_dir))
+        print(f"[Logger] TensorBoard logging enabled -> {tb_dir}")
+
+    wandb_run = None
+    if args.use_wandb and wandb is not None:
+        wandb_run = wandb.init(
+            project=args.wandb_project,
+            name=exp_tag,
+            config={
+                "model_name": args.model_name,
+                "epochs": args.epochs,
+                "batch_size": args.batch_size,
+                "grad_accum": args.grad_accum,
+                "lr": args.lr,
+                "max_train_samples": args.max_train_samples,
+                "num_params": num_params,
+            },
+            reinit=True,
+        )
 
     train_losses = []
+    t_train_start = time.time()
     if args.epochs > 0:
         if args.max_train_samples and args.max_train_samples < len(train_src):
             train_src = train_src[: args.max_train_samples]
@@ -213,14 +300,28 @@ def main():
             avg_loss = epoch_loss / len(train_loader)
             train_losses.append(avg_loss)
             print(f"Epoch {epoch} Average Fine-Tuning Loss: {avg_loss:.4f}")
+            if tb_writer is not None:
+                tb_writer.add_scalar("train/loss", avg_loss, global_step=epoch)
+            if wandb_run is not None:
+                wandb_run.log({"train/loss": avg_loss, "epoch": epoch})
+
+    total_train_time_sec = time.time() - t_train_start if args.epochs > 0 else 0.0
 
     print("\n[Pretrained] Evaluating on official tst2013 Test Split...")
-    greedy_bleu, _ = evaluate_envit5_bleu(
+    test_loss, test_ppl = evaluate_envit5_loss(
+        model, tokenizer, test_src, test_trg, device, batch_size=32
+    )
+    t0 = time.time()
+    greedy_bleu, greedy_hyps = evaluate_envit5_bleu(
         model, tokenizer, test_src, test_trg, device, batch_size=32, num_beams=1
     )
-    beam_bleu, _ = evaluate_envit5_bleu(
+    greedy_time_sec = time.time() - t0
+
+    t0 = time.time()
+    beam_bleu, beam_hyps = evaluate_envit5_bleu(
         model, tokenizer, test_src, test_trg, device, batch_size=32, num_beams=4
     )
+    beam_time_sec = time.time() - t0
 
     sample_en = "When I was little, I thought my country was the best on the planet."
     _, sample_hyps = evaluate_envit5_bleu(
@@ -229,27 +330,71 @@ def main():
     pred_vi = sample_hyps[0]
 
     print("=" * 65)
-    print(f"FINAL TEST RESULTS [PRETRAINED ENVIT5]")
-    print(f"  Test BLEU (Greedy):   {greedy_bleu:.2f}")
-    print(f"  Test BLEU (Beam K=4): {beam_bleu:.2f}")
+    print(f"FINAL TEST RESULTS [{exp_tag.upper()}]")
+    print(f"  Test Loss:            {test_loss:.4f}")
+    print(f"  Test PPL:             {test_ppl:.2f}")
+    print(f"  Test BLEU (Greedy):   {greedy_bleu:.2f} ({greedy_time_sec:.1f}s)")
+    print(f"  Test BLEU (Beam K=4): {beam_bleu:.2f} ({beam_time_sec:.1f}s)")
     print(f"  Sample Pred Vi:       {pred_vi}")
     print("=" * 65)
 
+    if tb_writer is not None:
+        tb_writer.add_scalar("test/loss", test_loss)
+        tb_writer.add_scalar("test/ppl", test_ppl)
+        tb_writer.add_scalar("test/bleu_greedy", greedy_bleu)
+        tb_writer.add_scalar("test/bleu_beam", beam_bleu)
+        tb_writer.close()
+    if wandb_run is not None:
+        wandb_run.log(
+            {
+                "test/loss": test_loss,
+                "test/ppl": test_ppl,
+                "test/bleu_greedy": greedy_bleu,
+                "test/bleu_beam": beam_bleu,
+            }
+        )
+        wandb_run.finish()
+
     out_dir = cfg.root_dir / "outputs"
     out_dir.mkdir(parents=True, exist_ok=True)
+
+    preds_path = out_dir / f"preds_{exp_tag}.json"
+    with open(preds_path, "w", encoding="utf-8") as f:
+        json.dump(
+            {
+                "experiment": exp_tag,
+                "beam_size": 4,
+                "src": test_src,
+                "ref": test_trg,
+                "greedy_pred": greedy_hyps,
+                "beam_pred": beam_hyps,
+            },
+            f,
+            indent=2,
+            ensure_ascii=False,
+        )
+    print(f"[Done] Saved full tst2013 predictions to {preds_path}")
+
+    gpu_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"
     summary = {
-        "experiment": "pretrained_envit5",
+        "experiment": exp_tag,
         "model_type": "pretrained_envit5",
         "tokenizer_type": "sentencepiece",
-        "test_loss": train_losses[-1] if train_losses else 0.0,
-        "test_ppl": 0.0,
+        "num_params": num_params,
+        "hardware": gpu_name,
+        "epochs": args.epochs,
+        "total_train_time_sec": total_train_time_sec,
+        "greedy_time_sec": greedy_time_sec,
+        "beam_time_sec": beam_time_sec,
+        "test_loss": test_loss,
+        "test_ppl": test_ppl,
         "test_bleu_greedy": greedy_bleu,
         "test_bleu_beam": beam_bleu,
         "sample_en": sample_en,
         "sample_pred_vi": pred_vi,
         "history": {"train_loss": train_losses},
     }
-    out_path = out_dir / "metrics_pretrained_envit5.json"
+    out_path = out_dir / f"metrics_{exp_tag}.json"
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2, ensure_ascii=False)
     print(f"[Done] Saved Pretrained Baseline metrics to {out_path}")

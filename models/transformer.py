@@ -296,6 +296,8 @@ class Transformer(BaseNMTModel):
         self.d_model = cfg.d_model
         self.scale = math.sqrt(cfg.d_model)
         self.pad_idx = cfg.pad_idx
+        self.use_pos_enc = cfg.use_pos_enc
+        self.emb_dropout = nn.Dropout(p=cfg.dropout)
 
         # --- Token Embeddings & Positional Encoding ---
         self.src_embedding = nn.Embedding(
@@ -346,7 +348,7 @@ class Transformer(BaseNMTModel):
             memory:   # [batch_size, src_len, d_model]
         """
         x = self.src_embedding(src) * self.scale       # [B, src_len, d_model]
-        x = self.pos_encoding(x)                       # [B, src_len, d_model]
+        x = self.pos_encoding(x) if self.use_pos_enc else self.emb_dropout(x)
 
         for layer in self.encoder_layers:
             x, _ = layer(x, src_mask)
@@ -369,7 +371,7 @@ class Transformer(BaseNMTModel):
             cross_attn: # [batch_size, n_heads, trg_len, src_len] (from final layer)
         """
         x = self.trg_embedding(trg_input) * self.scale  # [B, trg_len, d_model]
-        x = self.pos_encoding(x)                        # [B, trg_len, d_model]
+        x = self.pos_encoding(x) if self.use_pos_enc else self.emb_dropout(x)
 
         cross_attn = None
         for layer in self.decoder_layers:
