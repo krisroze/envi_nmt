@@ -9,10 +9,16 @@ from configs import NMTConfig
 LABEL_MAP = {
     "seq2seq_lstm_bahdanau_bpe": "BiLSTM + Bahdanau (BPE)",
     "seq2seq_lstm_luong_bpe": "BiLSTM + Luong (BPE)",
+    "seq2seq_lstm_bahdanau_bpe_tf05": "BiLSTM + Bahdanau (TF=0.5)",
     "transformer_word": "Transformer (Word)",
     "transformer_bpe": "Transformer (BPE)",
     "transformer_sentencepiece": "Transformer (SentencePiece)",
-    "pretrained_envit5": "Pretrained EnViT5 (Baseline)",
+    "transformer_bpe_nopos": "Transformer (No PosEnc)",
+    "transformer_bpe_L2": "Transformer (2 Layers)",
+    "transformer_bpe_L4": "Transformer (4 Layers)",
+    "transformer_bpe_ls0": "Transformer (No LabelSmooth)",
+    "pretrained_envit5_zeroshot": "Pretrained EnViT5 (Zero-Shot)",
+    "pretrained_envit5": "Pretrained EnViT5 (Fine-Tuned)",
 }
 
 
