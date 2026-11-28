@@ -1,8 +1,11 @@
 # train.py
 import argparse
 import json
+from pathlib import Path
 import random
 import time
+from typing import Any, Dict, List, Optional, Tuple
+
 import numpy as np
 import torch
 
@@ -12,6 +15,8 @@ from decoding import translate_and_visualize
 from engine import NMTTrainer, build_exp_tag
 from models.seq2seq_lstm import Seq2SeqLSTM
 from models.transformer import Transformer, plot_multihead_attention
+
+BEAM_SWEEP_WIDTHS: Tuple[int, ...] = (1, 2, 4, 8)
 
 
 def set_seed(seed: int) -> None:
@@ -31,8 +36,123 @@ def build_model(cfg: NMTConfig, src_vocab: int, trg_vocab: int):
         raise ValueError(f"Unknown model_type: {cfg.model_type}")
 
 
-def main():
+def run_beam_sweep(
+    trainer: NMTTrainer,
+    test_loader,
+    best_ckpt: Path,
+    out_dir: Path,
+    beam_widths: Tuple[int, ...] = BEAM_SWEEP_WIDTHS,
+) -> Dict[str, Any]:
+    """
+    Evaluates a single best checkpoint across beam widths K in {1, 2, 4, 8}
+    using the unified beam search pathway (including K=1). Writes a dedicated
+    outputs/beam_sweep_<exp_tag>.json without touching baseline metrics/preds files.
+    """
+    ckpt_epoch = trainer.load_checkpoint(best_ckpt)
+    is_cuda = trainer.device.type == "cuda"
+    hardware = (
+        torch.cuda.get_device_name(trainer.device)
+        if is_cuda and torch.cuda.is_available()
+        else "CPU"
+    )
+
+    results: List[Dict[str, Any]] = []
+    expected_num_sentences: Optional[int] = None
+
+    print(
+        f"\n[BeamSweep] Running beam search sweep {list(beam_widths)} for "
+        f"'{trainer.exp_tag}' (ckpt={best_ckpt.name}, epoch={ckpt_epoch}, device={trainer.device})..."
+    )
+
+    for k in beam_widths:
+        if is_cuda:
+            torch.cuda.synchronize(trainer.device)
+        t0 = time.perf_counter()
+
+        bleu_score, hyps, refs = trainer.evaluate_bleu(
+            test_loader,
+            decode_method="beam",
+            beam_size=k,
+        )
+
+        if is_cuda:
+            torch.cuda.synchronize(trainer.device)
+        beam_time_sec = time.perf_counter() - t0
+
+        num_sents = len(refs)
+        if len(hyps) != num_sents:
+            raise RuntimeError(
+                f"Hypothesis/reference count mismatch at K={k}: {len(hyps)} vs {num_sents}"
+            )
+        if expected_num_sentences is None:
+            expected_num_sentences = num_sents
+        elif num_sents != expected_num_sentences:
+            raise RuntimeError(
+                f"Sentence count changed across beam sweep: expected {expected_num_sentences}, got {num_sents}"
+            )
+
+        results.append(
+            {
+                "beam_size": k,
+                "decode_method": "beam",
+                "label": f"beam_k{k}",
+                "num_sentences": num_sents,
+                "bleu": bleu_score,
+                "beam_time_sec": beam_time_sec,
+            }
+        )
+
+    payload: Dict[str, Any] = {
+        "experiment": trainer.exp_tag,
+        "checkpoint": best_ckpt.name,
+        "checkpoint_epoch": ckpt_epoch,
+        "model_type": trainer.cfg.model_type,
+        "tokenizer_type": trainer.cfg.tokenizer_type,
+        "split": "tst2013",
+        "device": str(trainer.device),
+        "hardware": hardware,
+        "num_sentences": expected_num_sentences or 0,
+        "max_gen_len": trainer.cfg.max_seq_len,
+        "decode_pathway": (
+            "Single-sentence beam_search_decode for all K in {1, 2, 4, 8} "
+            "(K=1 uses beam search K=1; batched greedy is a separate project mode)."
+        ),
+        "timing_scope": (
+            "Wall-clock seconds via time.perf_counter() (with torch.cuda.synchronize "
+            "before and after each pass on CUDA) covering the full evaluate_bleu pass: "
+            "DataLoader iteration, beam_search_decode, detokenization, and SacreBLEU corpus_bleu."
+        ),
+        "beam_widths": list(beam_widths),
+        "results": results,
+    }
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    sweep_path = out_dir / f"beam_sweep_{trainer.exp_tag}.json"
+    with open(sweep_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, ensure_ascii=False)
+
+    print("=" * 72)
+    print(
+        f"BEAM SWEEP SUMMARY [{trainer.exp_tag}] | Ckpt: {best_ckpt.name} (Epoch {ckpt_epoch}) "
+        f"| Device: {trainer.device} ({hardware}) | Sentences: {payload['num_sentences']}"
+    )
+    print("Timing scope: Full evaluate_bleu pass (decoding + detokenization + SacreBLEU)")
+    print("-" * 72)
+    print(f"{'Beam K':>8} | {'Method':<10} | {'Sentences':>10} | {'Corpus BLEU':>12} | {'Time (sec)':>12}")
+    print("-" * 72)
+    for row in results:
+        print(
+            f"{row['beam_size']:>8} | {row['decode_method']:<10} | "
+            f"{row['num_sentences']:>10,} | {row['bleu']:>12.2f} | {row['beam_time_sec']:>12.3f}"
+        )
+    print("=" * 72)
+    print(f"[BeamSweep] Saved benchmark results to {sweep_path}")
+    return payload
+
+
+def main(argv: Optional[List[str]] = None) -> None:
     parser = argparse.ArgumentParser(description="Unified En-Vi NMT Trainer & Evaluator")
+    parser.add_argument("--root_dir", type=Path, default=None, help="Optional project root directory")
     parser.add_argument("--model_type", type=str, default="transformer", choices=["seq2seq_lstm", "transformer"])
     parser.add_argument("--attn_type", type=str, default="bahdanau", choices=["bahdanau", "luong"])
     parser.add_argument("--tokenizer_type", type=str, default="bpe", choices=["word", "bpe", "sentencepiece"])
@@ -54,38 +174,72 @@ def main():
     parser.add_argument("--wandb_project", type=str, default="envi-nmt-iwslt15")
     parser.add_argument("--no_tensorboard", action="store_true", help="Disable TensorBoard logging")
     parser.add_argument("--eval_only", action="store_true", help="Skip training and evaluate best checkpoint")
-    parser.add_argument("--resume", action="store_true", help="Resume training from last checkpoint")
-    args = parser.parse_args()
-
-    cfg = NMTConfig(
-        model_type=args.model_type,
-        attn_type=args.attn_type,
-        tokenizer_type=args.tokenizer_type,
-        d_model=args.d_model,
-        n_heads=args.n_heads,
-        num_layers=args.num_layers,
-        d_ff=args.d_ff,
-        dropout=args.dropout,
-        label_smoothing=args.label_smoothing,
-        use_pos_enc=(not args.no_pos_enc),
-        batch_size=args.batch_size,
-        num_epochs=args.epochs,
-        learning_rate=args.lr,
-        warmup_steps=args.warmup_steps,
-        teacher_forcing_ratio=args.teacher_forcing_ratio,
-        use_tensorboard=(not args.no_tensorboard),
-        use_wandb=args.use_wandb,
-        wandb_project=args.wandb_project,
+    parser.add_argument(
+        "--beam_sweep",
+        action="store_true",
+        help="Evaluate beam widths K in {1, 2, 4, 8} on best checkpoint (requires --eval_only)",
     )
+    parser.add_argument("--resume", action="store_true", help="Resume training from last checkpoint")
+    args = parser.parse_args(argv)
+
+    if args.beam_sweep and not args.eval_only:
+        parser.error("--beam_sweep must be used together with --eval_only.")
+
+    cfg_kwargs: Dict[str, Any] = {
+        "model_type": args.model_type,
+        "attn_type": args.attn_type,
+        "tokenizer_type": args.tokenizer_type,
+        "d_model": args.d_model,
+        "n_heads": args.n_heads,
+        "num_layers": args.num_layers,
+        "d_ff": args.d_ff,
+        "dropout": args.dropout,
+        "label_smoothing": args.label_smoothing,
+        "use_pos_enc": (not args.no_pos_enc),
+        "batch_size": args.batch_size,
+        "num_epochs": args.epochs,
+        "learning_rate": args.lr,
+        "warmup_steps": args.warmup_steps,
+        "teacher_forcing_ratio": args.teacher_forcing_ratio,
+        "use_tensorboard": (False if args.beam_sweep else (not args.no_tensorboard)),
+        "use_wandb": (False if args.beam_sweep else args.use_wandb),
+        "wandb_project": args.wandb_project,
+    }
+    if args.root_dir is not None:
+        cfg_kwargs["root_dir"] = args.root_dir
+
+    cfg = NMTConfig(**cfg_kwargs)
     set_seed(cfg.seed)
+
+    exp_tag = args.exp_tag or build_exp_tag(cfg)
+    best_ckpt = cfg.checkpoint_dir / f"{exp_tag}_best.pt"
+
+    if args.eval_only and not best_ckpt.exists():
+        raise SystemExit(
+            f"[Error] Best checkpoint not found for --eval_only: {best_ckpt}. "
+            f"Verify --exp_tag '{exp_tag}' or train the model first."
+        )
 
     # 1. Build DataLoaders & Tokenizers
     train_loader, val_loader, test_loader, src_tok, trg_tok = build_dataloaders(cfg)
 
     # 2. Initialize Model & Trainer
-    exp_tag = args.exp_tag or build_exp_tag(cfg)
     model = build_model(cfg, src_tok.vocab_size, trg_tok.vocab_size)
     trainer = NMTTrainer(model, cfg, src_tok, trg_tok, exp_tag=exp_tag)
+    out_dir = cfg.root_dir / "outputs"
+
+    # Dedicated Beam Sweep Mode (preserves baseline metrics_*.json and preds_*.json)
+    if args.beam_sweep:
+        try:
+            run_beam_sweep(
+                trainer=trainer,
+                test_loader=test_loader,
+                best_ckpt=best_ckpt,
+                out_dir=out_dir,
+            )
+        finally:
+            trainer.close_loggers()
+        return
 
     if args.resume:
         last_ckpt = cfg.checkpoint_dir / f"{exp_tag}_last.pt"
@@ -97,7 +251,6 @@ def main():
         trainer.fit(train_loader, val_loader)
 
     # 4. Load Best Checkpoint for Official Test Set (tst2013) Evaluation
-    best_ckpt = cfg.checkpoint_dir / f"{exp_tag}_best.pt"
     if best_ckpt.exists():
         trainer.load_checkpoint(best_ckpt)
 
@@ -135,7 +288,6 @@ def main():
     print("=" * 65)
 
     # 5. Generate & Save 2D Attention Alignment Heatmap on a Sample Sentence
-    out_dir = cfg.root_dir / "outputs"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     sample_en = "When I was little, I thought my country was the best on the planet."
