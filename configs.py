@@ -8,9 +8,9 @@ import torch
 class NMTConfig:
     # --- Project Paths ---
     root_dir: Path = Path(__file__).parent
-    raw_data_dir: Path = root_dir / "data" / "raw"
-    processed_data_dir: Path = root_dir / "data" / "processed"
-    checkpoint_dir: Path = root_dir / "checkpoints"
+    raw_data_dir: Path = None
+    processed_data_dir: Path = None
+    checkpoint_dir: Path = None
 
     # --- Shared Special Token Schema (Strictly Enforced) ---
     pad_token: str = "<pad>"
@@ -44,7 +44,7 @@ class NMTConfig:
     use_tensorboard: bool = True
     use_wandb: bool = False
     wandb_project: str = "envi-nmt-iwslt15"
-    log_dir: Path = root_dir / "runs"
+    log_dir: Path = None
 
     # --- Training Hyperparameters ---
     batch_size: int = 64
@@ -61,6 +61,28 @@ class NMTConfig:
     seed: int = 42
 
     def __post_init__(self):
+        self.root_dir = Path(self.root_dir)
+        self.raw_data_dir = (
+            Path(self.raw_data_dir)
+            if self.raw_data_dir is not None
+            else (self.root_dir / "data" / "raw")
+        )
+        self.processed_data_dir = (
+            Path(self.processed_data_dir)
+            if self.processed_data_dir is not None
+            else (self.root_dir / "data" / "processed")
+        )
+        self.checkpoint_dir = (
+            Path(self.checkpoint_dir)
+            if self.checkpoint_dir is not None
+            else (self.root_dir / "checkpoints")
+        )
+        self.log_dir = (
+            Path(self.log_dir)
+            if self.log_dir is not None
+            else (self.root_dir / "runs")
+        )
+
         self.raw_data_dir.mkdir(parents=True, exist_ok=True)
         self.processed_data_dir.mkdir(parents=True, exist_ok=True)
         self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
