@@ -2,15 +2,21 @@
   "experiment": "pretrained_envit5",
   "model_type": "pretrained_envit5",
   "tokenizer_type": "sentencepiece",
-  "test_loss": 1.0317749620437622,
-  "test_ppl": 0.0,
-  "test_bleu_greedy": 39.62510705193833,
-  "test_bleu_beam": 39.702337930425344,
+  "num_params": 275102976,
+  "hardware": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "epochs": 1,
+  "total_train_time_sec": 3421.584767818451,
+  "greedy_time_sec": 161.8886559009552,
+  "beam_time_sec": 237.881498336792,
+  "test_loss": 1.003322097659111,
+  "test_ppl": 2.7273272427139186,
+  "test_bleu_greedy": 39.31269465164609,
+  "test_bleu_beam": 39.611149272051684,
   "sample_en": "When I was little, I thought my country was the best on the planet.",
-  "sample_pred_vi": "Khi tôi còn nhỏ , tôi nghĩ đất nước mình là tốt nhất trên hành tinh này",
+  "sample_pred_vi": "Khi tôi còn nhỏ , tôi nghĩ đất nước tôi là tốt nhất trên hành tinh này",
   "history": {
     "train_loss": [
-      1.0317749620437622
+      1.0279319638411204
     ]
   }
 }

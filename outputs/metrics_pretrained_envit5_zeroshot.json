@@ -1,0 +1,20 @@
+{
+  "experiment": "pretrained_envit5_zeroshot",
+  "model_type": "pretrained_envit5",
+  "tokenizer_type": "sentencepiece",
+  "num_params": 275102976,
+  "hardware": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "epochs": 0,
+  "total_train_time_sec": 0.0,
+  "greedy_time_sec": 160.05021214485168,
+  "beam_time_sec": 185.64255619049072,
+  "test_loss": 1.4143329858779907,
+  "test_ppl": 4.113741626892377,
+  "test_bleu_greedy": 37.37240198048752,
+  "test_bleu_beam": 38.352460415903955,
+  "sample_en": "When I was little, I thought my country was the best on the planet.",
+  "sample_pred_vi": "Khi tôi còn nhỏ, tôi nghĩ đất nước tôi là tốt nhất trên hành tinh.",
+  "history": {
+    "train_loss": []
+  }
+}

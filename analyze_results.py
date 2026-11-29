@@ -12,7 +12,10 @@ LABEL_MAP = {
     "transformer_word": "Transformer (Word)",
     "transformer_bpe": "Transformer (BPE)",
     "transformer_sentencepiece": "Transformer (SentencePiece)",
-    "pretrained_envit5": "Pretrained EnViT5 (Baseline)",
+    "seq2seq_lstm_bahdanau_bpe_tf05": "BiLSTM + Bahdanau (BPE, TF=0.5)",
+    "transformer_bpe_ls0": "Transformer (BPE, LS=0.0)",
+    "pretrained_envit5_zeroshot": "EnViT5 (Zero-shot)",
+    "pretrained_envit5": "EnViT5 (Fine-tuned)",
 }
 
 
