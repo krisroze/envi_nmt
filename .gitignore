@@ -22,6 +22,11 @@ data/processed/
 *.zip
 *.archive
 
+# Training logs (heavy, do not push)
+logs/
+logs/*
+*.log
+
 # Keep outputs/ plots and metrics tracked!
 !outputs/*.png
 !outputs/*.json
