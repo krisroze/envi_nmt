@@ -1,7 +1,11 @@
 # configs.py
 from dataclasses import dataclass
 from pathlib import Path
-import torch
+try:
+    import torch
+    _CUDA_AVAILABLE = torch.cuda.is_available()
+except ImportError:
+    _CUDA_AVAILABLE = False
 
 
 @dataclass
@@ -56,8 +60,8 @@ class NMTConfig:
     teacher_forcing_ratio: float = 0.5  # Used by Seq2Seq LSTM
 
     # --- Hardware ---
-    device: str = "cuda" if torch.cuda.is_available() else "cpu"
-    use_amp: bool = torch.cuda.is_available()  # Mixed precision (FP16)
+    device: str = "cuda" if _CUDA_AVAILABLE else "cpu"
+    use_amp: bool = _CUDA_AVAILABLE  # Mixed precision (FP16)
     seed: int = 42
 
     def __post_init__(self):

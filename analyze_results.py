@@ -34,41 +34,67 @@ def load_all_metrics(out_dir: Path):
     return results
 
 
-def plot_learning_curves(results: dict, out_dir: Path):
-    fig, axes = plt.subplots(1, 3, figsize=(16, 4.8), dpi=200)
+def _filter_superseded(results: dict) -> dict:
+    """Exclude old 15-epoch duplicate tags when standardized 20-epoch runs exist."""
+    superseded = {
+        "transformer_word": "transformer_word_20ep",
+        "transformer_bpe": "transformer_bpe_20ep",
+        "transformer_sentencepiece": "transformer_sentencepiece_20ep",
+    }
+    return {
+        k: v
+        for k, v in results.items()
+        if not (k in superseded and superseded[k] in results)
+    }
 
-    for exp_key, data in results.items():
+
+def plot_learning_curves(results: dict, out_dir: Path):
+    results = _filter_superseded(results)
+    exp_keys = [k for k in LABEL_MAP.keys() if k in results] + [
+        k for k in results.keys() if k not in LABEL_MAP
+    ]
+    fig, axes = plt.subplots(1, 3, figsize=(16.5, 5.4), dpi=200)
+
+    for exp_key in exp_keys:
+        data = results[exp_key]
         hist = data.get("history", {})
         if not hist.get("val_bleu"):
             continue
         label = LABEL_MAP.get(exp_key, exp_key)
         epochs = range(1, len(hist["train_loss"]) + 1)
 
-        axes[0].plot(epochs, hist["train_loss"], marker="o", markersize=4, linewidth=2, label=label)
-        axes[1].plot(epochs, hist["val_ppl"], marker="s", markersize=4, linewidth=2, label=label)
-        axes[2].plot(epochs, hist["val_bleu"], marker="^", markersize=4, linewidth=2, label=label)
+        axes[0].plot(epochs, hist["train_loss"], marker="o", markersize=3.5, linewidth=1.8, label=label)
+        axes[1].plot(epochs, hist["val_ppl"], marker="s", markersize=3.5, linewidth=1.8, label=label)
+        axes[2].plot(epochs, hist["val_bleu"], marker="^", markersize=3.5, linewidth=1.8, label=label)
 
     axes[0].set_title("Training Cross-Entropy Loss", fontweight="bold")
     axes[0].set_xlabel("Epoch")
     axes[0].set_ylabel("Loss")
     axes[0].grid(True, linestyle="--", alpha=0.5)
-    axes[0].legend(fontsize=8)
 
     axes[1].set_title("Validation Perplexity (PPL)", fontweight="bold")
     axes[1].set_xlabel("Epoch")
     axes[1].set_ylabel("Perplexity (Lower is Better)")
     axes[1].set_yscale("log")
     axes[1].grid(True, linestyle="--", alpha=0.5)
-    axes[1].legend(fontsize=8)
 
     axes[2].set_title("Validation BLEU Score (Greedy)", fontweight="bold")
     axes[2].set_xlabel("Epoch")
     axes[2].set_ylabel("BLEU Score")
     axes[2].grid(True, linestyle="--", alpha=0.5)
-    axes[2].legend(fontsize=8)
 
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(
+        handles,
+        labels,
+        loc="lower center",
+        ncol=4,
+        fontsize=8.5,
+        frameon=True,
+        bbox_to_anchor=(0.5, -0.10),
+    )
     plt.suptitle("IWSLT'15 English-to-Vietnamese NMT Training Dynamics", fontsize=13, fontweight="bold")
-    plt.tight_layout()
+    plt.tight_layout(rect=[0, 0.04, 1, 0.96])
     save_path = out_dir / "fig_learning_curves.png"
     plt.savefig(save_path, dpi=300, bbox_inches="tight")
     plt.close()
@@ -76,6 +102,7 @@ def plot_learning_curves(results: dict, out_dir: Path):
 
 
 def plot_bleu_bar_chart(results: dict, out_dir: Path):
+    results = _filter_superseded(results)
     exp_keys = [k for k in LABEL_MAP.keys() if k in results] + [
         k for k in results.keys() if k not in LABEL_MAP
     ]
@@ -84,29 +111,46 @@ def plot_bleu_bar_chart(results: dict, out_dir: Path):
     beam_scores = [results[k]["test_bleu_beam"] for k in exp_keys]
 
     x = np.arange(len(labels))
-    width = 0.36
+    width = 0.38
 
-    fig, ax = plt.subplots(figsize=(10, 5.2), dpi=200)
+    fig, ax = plt.subplots(figsize=(14.0, 5.8), dpi=200)
     rects1 = ax.bar(x - width / 2, greedy_scores, width, label="Greedy Search", color="#5b9bd5")
     rects2 = ax.bar(x + width / 2, beam_scores, width, label="Beam Search (K=4)", color="#ed7d31")
 
     ax.set_ylabel("Test BLEU Score (tst2013)", fontsize=11, fontweight="bold")
     ax.set_title("Test BLEU Comparison Across Architectures, Tokenizers & Decoders", fontsize=12, fontweight="bold")
     ax.set_xticks(x)
-    ax.set_xticklabels(labels, rotation=20, ha="right", fontsize=10)
-    ax.legend(fontsize=10)
+    ax.set_xticklabels(labels, rotation=24, ha="right", fontsize=9.5)
+    ax.set_ylim(0, max(beam_scores) + 4.5)
+    ax.legend(fontsize=10, loc="upper left")
     ax.grid(axis="y", linestyle="--", alpha=0.5)
 
-    for rect in rects1 + rects2:
+    for rect in rects1:
         h = rect.get_height()
         ax.annotate(
             f"{h:.2f}",
             xy=(rect.get_x() + rect.get_width() / 2, h),
-            xytext=(0, 3),
+            xytext=(-1, 3),
             textcoords="offset points",
             ha="center",
             va="bottom",
-            fontsize=8.5,
+            fontsize=7.5,
+            rotation=90,
+            color="#1f4e79",
+            fontweight="bold",
+        )
+    for rect in rects2:
+        h = rect.get_height()
+        ax.annotate(
+            f"{h:.2f}",
+            xy=(rect.get_x() + rect.get_width() / 2, h),
+            xytext=(1, 3),
+            textcoords="offset points",
+            ha="center",
+            va="bottom",
+            fontsize=7.5,
+            rotation=90,
+            color="#833c0c",
             fontweight="bold",
         )
 
@@ -118,6 +162,10 @@ def plot_bleu_bar_chart(results: dict, out_dir: Path):
 
 
 def generate_latex_tables(results: dict, out_dir: Path):
+    results = _filter_superseded(results)
+    exp_keys = [k for k in LABEL_MAP.keys() if k in results] + [
+        k for k in results.keys() if k not in LABEL_MAP
+    ]
     lines = [
         "% ===================================================================",
         "% LaTeX Quantitative & Qualitative Comparison Tables (UTF-8 / VnTeX)",
@@ -132,7 +180,8 @@ def generate_latex_tables(results: dict, out_dir: Path):
         "\\midrule",
     ]
 
-    for k, data in results.items():
+    for k in exp_keys:
+        data = results[k]
         name = LABEL_MAP.get(k, k)
         tok = data["tokenizer_type"].capitalize()
         loss_str = f"{data['test_loss']:.4f}" if data["test_loss"] > 0 else "--"
@@ -159,7 +208,8 @@ def generate_latex_tables(results: dict, out_dir: Path):
         "\\midrule",
     ])
 
-    for k, data in results.items():
+    for k in exp_keys:
+        data = results[k]
         name = LABEL_MAP.get(k, k)
         pred = data.get("sample_pred_vi", "")
         lines.append(f"{name} & {pred} \\\\")

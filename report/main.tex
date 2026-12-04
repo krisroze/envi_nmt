@@ -32,7 +32,7 @@
 % ABSTRACT (150--250 từ)
 % =========================================================================
 \begin{abstract}
-Dịch máy nơ-ron (NMT) cho cặp ngôn ngữ Anh--Việt đối mặt với nhiều thách thức đặc thù về sự khác biệt trật tự cú pháp, hệ thống thanh điệu và từ hiếm. Trong báo cáo này, chúng tôi xây dựng từ đầu và so sánh có kiểm soát hai họ kiến trúc kinh điển là \textbf{Seq2Seq BiLSTM có cơ chế chú ý} (Bahdanau và Luong) và \textbf{Transformer} trên bộ dữ liệu chuẩn IWSLT'15 English--Vietnamese ($\approx 133$ nghìn cặp câu), đồng thời đặt cạnh mô hình tiền huấn luyện \textbf{EnViT5} làm mốc tham chiếu. Toàn bộ thí nghiệm được triển khai trên cùng một khung huấn luyện thống nhất, hỗ trợ so sánh trực tiếp ba phương pháp tách từ (mức từ, BPE và SentencePiece Unigram) và hai chiến lược giải mã (Greedy Search và Beam Search). Kết quả thực nghiệm trên tập kiểm thử chính thức \texttt{tst2013} cho thấy mô hình Transformer tự cài đặt với BPE và Beam Search ($K=4$) đạt \textbf{28.63 BLEU} (vượt mốc BiLSTM-Bahdanau \textbf{26.71 BLEU} tới +1.92 điểm), trong khi EnViT5 tinh chỉnh đạt \textbf{39.70 BLEU}. Các thí nghiệm lược bỏ (ablation) và phân tích lỗi theo độ dài câu cùng bản đồ chú ý đa đầu (Multi-Head Attention) làm rõ vai trò thiết yếu của mã hóa vị trí và ưu thế xử lý phụ thuộc xa của cơ chế tự chú ý.
+Dịch máy nơ-ron (NMT) cho cặp ngôn ngữ Anh--Việt đối mặt với nhiều thách thức đặc thù về sự khác biệt trật tự cú pháp, hệ thống thanh điệu và từ hiếm. Trong báo cáo này, chúng tôi xây dựng từ đầu và so sánh có kiểm soát hai họ kiến trúc kinh điển là \textbf{Seq2Seq BiLSTM có cơ chế chú ý} (Bahdanau và Luong) và \textbf{Transformer} trên bộ dữ liệu chuẩn IWSLT'15 English--Vietnamese ($132{,}406$ cặp câu huấn luyện sau làm sạch), đồng thời đặt cạnh mô hình tiền huấn luyện \textbf{EnViT5} làm mốc tham chiếu. Toàn bộ thí nghiệm được triển khai trên cùng một khung huấn luyện thống nhất chuẩn hóa 20 epoch, hỗ trợ so sánh trực tiếp ba phương pháp tách từ (mức từ, BPE và SentencePiece Unigram) và hai chiến lược giải mã (Greedy Search và Beam Search $K \in \{1, 2, 4, 8\}$). Kết quả thực nghiệm trên tập kiểm thử chính thức \texttt{tst2013} ($1{,}268$ câu) cho thấy mô hình Transformer tự cài đặt đạt \textbf{28.20 BLEU} (BPE, $L=3$), \textbf{28.43 BLEU} (SentencePiece, $L=3$) và \textbf{28.55 BLEU} (BPE, $L=4$) với Beam Search $K=4$, vượt trội so với BiLSTM-Bahdanau (\textbf{26.40 BLEU}) và BiLSTM-Luong (\textbf{26.50 BLEU}), trong khi EnViT5 đạt \textbf{38.35 BLEU} (Zero-shot) và \textbf{39.61 BLEU} sau 1 epoch tinh chỉnh. Các thí nghiệm lược bỏ (ablation) và phân tích lỗi theo độ dài câu cùng bản đồ chú ý đa đầu làm rõ vai trò sống còn của mã hóa vị trí ($-13.20$ BLEU khi lược bỏ) và ưu thế xử lý phụ thuộc xa của cơ chế tự chú ý.
 \end{abstract}
 
 % =========================================================================
@@ -46,27 +46,36 @@ Bài toán nghiên cứu được phát biểu như sau: cho đầu vào là m�
 Đóng góp chính của nhóm gồm:
 \begin{enumerate}
   \item Cài đặt hoàn chỉnh từ đầu bằng PyTorch hai mô hình \textbf{Seq2Seq BiLSTM-Attention} (Bahdanau và Luong) và \textbf{Transformer Pre-LN} (không dùng \texttt{nn.Transformer}) trên cùng giao diện thống nhất \texttt{BaseNMTModel}, đảm bảo thí nghiệm có kiểm soát.
-  \item Thực hiện chuỗi thí nghiệm mở rộng và lược bỏ toàn diện: so sánh 3 chiến lược tách từ (Word, BPE, SentencePiece), giải mã Greedy vs. Beam Search, vai trò của \texttt{PositionalEncoding}, số tầng và tinh chỉnh EnViT5.
-  \item Phân tích lỗi định lượng theo độ dài câu nguồn, trực quan hóa gióng hàng chú ý trên các hiện tượng đảo ngữ Anh--Việt, và xây dựng ứng dụng demo tương tác trực tiếp.
+  \item Thực hiện chuỗi thí nghiệm mở rộng và lược bỏ toàn diện trên cùng chuẩn 20 epoch: so sánh 3 chiến lược tách từ (Word, BPE, SentencePiece), khảo sát độ rộng Beam Search ($K \in \{1, 2, 4, 8\}$), Bahdanau vs. Luong, Teacher Forcing ($1.0$ vs. $0.5$), Label Smoothing ($0.1$ vs. $0.0$), \texttt{PositionalEncoding}, độ sâu tầng ($L \in \{2, 3, 4\}$) và tinh chỉnh EnViT5.
+  \item Phân tích lỗi định lượng theo 4 nhóm độ dài câu nguồn (BLEU và chrF++), trực quan hóa gióng hàng chú ý trên các hiện tượng đảo ngữ Anh--Việt, và xây dựng ứng dụng demo tương tác trực tiếp bằng Gradio.
 \end{enumerate}
 
 % =========================================================================
-% 2. RELATED WORK (TODO: TV2 hoàn thiện)
+% 2. RELATED WORK (TV2)
 % =========================================================================
 \section{Công trình liên quan}
-% TODO (TV2): Tóm tắt có hệ thống các hướng tiếp cận chính nhóm đã đọc:
-% 1. Seq2Seq & Attention: Bahdanau et al. (2015), Luong et al. (2015), Luong & Manning (2015) trên IWSLT'15 En-Vi.
-% 2. Transformer & Pre-LN: Vaswani et al. (2017), Xiong et al. (2020).
-% 3. Subword Tokenization & Decoding: BPE (Sennrich et al., 2016), SentencePiece (Kudo & Richardson, 2018), GNMT Beam Search Length Penalty (Wu et al., 2016).
-% 4. Pretrained NMT cho Anh-Việt: EnViT5 (Nguyen & Nguyen, 2022).
+Các hệ thống dịch máy nơ-ron thế hệ đầu giải quyết nút thắt cổ chai của vector ngữ cảnh kích thước cố định bằng cơ chế chú ý cộng (Additive Attention) trên BiRNN \citep{bahdanau2015neural} và chú ý nhân (Multiplicative/General Attention) \citep{luong2015effective}. Trên chính cặp ngôn ngữ IWSLT'15 Anh--Việt, \citet{luong2015stanford} thiết lập mốc cơ sở quan trọng cho mô hình LSTM nhiều tầng có chú ý toàn cục và địa phương.
+
+\citet{vaswani2017attention} đề xuất kiến trúc Transformer loại bỏ hoàn toàn phép lặp tuần tự, thay bằng tự chú ý đa đầu (Multi-Head Self-Attention) kết hợp mã hóa vị trí hình sin, cho phép song song hóa huấn luyện và học phụ thuộc xa hiệu quả hơn. Sau đó, \citet{xiong2020layer} chứng minh cấu hình chuẩn hóa trước (Pre-LayerNorm) giúp kiểm soát chuẩn gradient ổn định hơn so với Post-LN nguyên bản và giảm nhạy cảm với giai đoạn khởi động (warmup).
+
+Song song với kiến trúc, vấn đề từ ngoài từ điển (OOV) và giải mã được giải quyết nhờ tách từ dưới mức từ như Byte-Pair Encoding (BPE) \citep{sennrich2016neural} và mô hình ngôn ngữ Unigram trong SentencePiece \citep{kudo2018sentencepiece}, kết hợp giải mã Beam Search kèm hệ số phạt độ dài của GNMT \citep{wu2016google} và đo lường tái lập bằng \texttt{sacrebleu} \citep{post2018call}. Gần đây, các mô hình tiền huấn luyện chuyên biệt cho cặp Anh--Việt như \textbf{EnViT5} \citep{nguyen2022envit5} (kiến trúc Encoder--Decoder T5 tiền huấn luyện trên kho ngữ liệu song ngữ quy mô lớn) tạo ra bước nhảy vọt đáng kể so với mô hình huấn luyện từ đầu trên dữ liệu hạn chế.
 
 % =========================================================================
-% 3. METHOD (TV2 viết 3.1 & 3.3, TV3 viết 3.2 & 3.4)
+% 3. METHOD (TV2 & TV3)
 % =========================================================================
 \section{Phương pháp}
 
 \subsection{Seq2Seq BiLSTM có cơ chế chú ý}
-% TODO (TV2): Mô tả BiLSTM Encoder với pack_padded_sequence, cầu nối trạng thái (enc_out_bridge, init_h_bridge, init_c_bridge), công thức Bahdanau (Additive) vs. Luong (Multiplicative/General), Teacher Forcing & Scheduled Sampling.
+Bộ mã hóa sử dụng BiLSTM 3 tầng ($d_{\text{model}}=256$ mỗi chiều) kết hợp \texttt{pack\_padded\_sequence} nhằm bỏ qua hoàn toàn các vị trí đệm \texttt{<pad>} ở chiều ngược. Đầu ra hai chiều $h_i^{\leftrightarrow} \in \mathbb{R}^{2d_{\text{model}}}$ và trạng thái ẩn/ô nhớ cuối mỗi tầng được ánh xạ về không gian bộ giải mã qua ba tầng cầu nối tuyến tính (\texttt{enc\_out\_bridge}, \texttt{init\_h\_bridge}, \texttt{init\_c\_bridge}):
+\begin{equation}
+  \tilde{h}_i = \tanh(W_{\text{enc}}[ \overrightarrow{h}_i ; \overleftarrow{h}_i ] + b_{\text{enc}}).
+\end{equation}
+Ở mỗi bước giải mã $t$, bộ giải mã LSTM đơn hướng 3 tầng sinh trạng thái $s_t \in \mathbb{R}^{d_{\text{model}}}$ và tính điểm chú ý $e_{t,i}$ theo một trong hai cơ chế thống nhất:
+\begin{align}
+  e_{t,i}^{\text{Bahdanau}} &= v_a^\top \tanh(W_q s_t + W_k \tilde{h}_i), \\
+  e_{t,i}^{\text{Luong}} &= s_t^\top W_a \tilde{h}_i,
+\end{align}
+sau đó áp mặt nạ $-10^4$ tại các vị trí đệm (an toàn với FP16 AMP), chuẩn hóa $\alpha_t = \mathrm{softmax}(e_t)$, tạo vector ngữ cảnh $c_t = \sum_i \alpha_{t,i}\tilde{h}_i$, và ghép nối $[s_t; c_t]$ qua \texttt{attn\_combine} trước tầng chiếu từ vựng \texttt{fc\_out}. Khi \texttt{teacher\_forcing\_ratio} $= 1.0$, hàm \texttt{forward} thực thi nhánh vector hóa cuDNN toàn chuỗi; khi $< 1.0$ (Scheduled Sampling), mô hình chạy vòng lặp từng bước \texttt{decode\_step} tương đương toán học (sai số tối đa $1.19 \times 10^{-7}$).
 
 \subsection{Kiến trúc Transformer tự cài đặt}
 Hình~\ref{fig:arch_overview} minh họa tổng quan hai kiến trúc tự cài đặt trong hệ thống. Chúng tôi tự cài đặt kiến trúc Transformer theo \citet{vaswani2017attention} với chuẩn hóa trước (Pre-LayerNorm) \citep{xiong2020layer} nhằm giúp quá trình huấn luyện ổn định và hội tụ nhanh trên một GPU.
@@ -93,10 +102,10 @@ Với các ma trận truy vấn $Q$, khóa $K$ và giá trị $V$ có chiều m�
 trong đó mặt nạ $M$ gán giá trị $-10^4$ (an toàn cho độ chính xác hỗn hợp FP16, tránh tràn số so với $-\infty$) cho các vị trí đệm \texttt{<pad>} trong bộ mã hóa và các vị trí tương lai trong mặt nạ nhân quả (causal lower-triangular mask) ở bộ giải mã. Việc tự cài đặt tường minh thay vì gọi \texttt{nn.Transformer} cho phép trích xuất trực tiếp tensor chú ý chéo 4 chiều $[B, H, T, S]$ phục vụ trực quan hóa từng đầu chú ý.
 
 \paragraph{Hàm mất mát và lập lịch học.}
-Mô hình được tối ưu bằng Cross-Entropy có làm mịn nhãn ($\epsilon = 0.1$) bỏ qua vị trí \texttt{<pad>} lúc huấn luyện, trong khi Perplexity kiểm định/kiểm thử được tính bằng Cross-Entropy chuẩn ($\epsilon = 0.0$) để đảm bảo $\mathrm{PPL} = \exp(\mathcal{L}_{\text{CE}})$. Transformer sử dụng bộ tối ưu AdamW ($\beta_1=0.9, \beta_2=0.98$) cùng lịch học Noam với \texttt{warmup\_steps} $= 4000$.
+Mô hình được tối ưu bằng Cross-Entropy có làm mịn nhãn ($\epsilon = 0.1$) bỏ qua vị trí \texttt{<pad>} lúc huấn luyện, trong khi Perplexity kiểm định/kiểm thử được tính bằng Cross-Entropy chuẩn ($\epsilon = 0.0$) để đảm bảo $\mathrm{PPL} = \exp(\mathcal{L}_{\text{CE}})$. Transformer sử dụng bộ tối ưu AdamW ($\beta_1=0.9, \beta_2=0.98$) cùng lịch học Noam với \texttt{warmup\_steps} $= 4000$; Seq2Seq BiLSTM sử dụng AdamW kèm \texttt{ReduceLROnPlateau} theo \texttt{val\_bleu}. Khi giải mã Beam Search ($K=4$), điểm ứng viên được chuẩn hóa theo hệ số phạt độ dài GNMT $LP(Y) = ((5 + |Y|)/6)^{\alpha}$ với $\alpha = 0.6$ \citep{wu2016google}.
 
 \subsection{Mô hình tiền huấn luyện EnViT5}
-% TODO (TV2): Mô tả kiến trúc VietAI/envit5-translation, prefix "en: " / "vi: ", cấu hình Zero-shot vs. Fine-tuning.
+Để thiết lập mốc tham chiếu trần (upper bound), chúng tôi đánh giá mô hình \texttt{VietAI/envit5-translation} ($275.1$ triệu tham số, bộ tách từ SentencePiece) \citep{nguyen2022envit5} với tiền tố chỉ định hướng dịch \texttt{"en: "} cho đầu vào và \texttt{"vi: "} cho đích. Hệ thống được đo ở hai chế độ: (1) \textbf{Zero-shot} đánh giá trực tiếp trên \texttt{tst2013} không tinh chỉnh, và (2) \textbf{Fine-tuned} 1 epoch trên $30{,}000$ cặp câu miền TED Talks của IWSLT'15 (AdamW, $\text{lr} = 3 \times 10^{-5}$, batch hiệu dụng $16 \times 2 = 32$, FP16 AMP).
 
 \subsection{Phân định phần tự cài đặt và thư viện sử dụng}
 Bảng~\ref{tab:implementation_scope} tóm tắt rõ ranh giới giữa các thành phần do nhóm tự cài đặt và các thư viện mã nguồn mở được sử dụng.
@@ -113,7 +122,7 @@ Transformer (PE, SDPA, MHA, Pre-LN Encoder/Decoder) & \textbf{Tự cài đặt t
 Batched Greedy \& Vectorized Beam Search + Length Penalty & \textbf{Tự cài đặt từ đầu} (\texttt{decoding.py}) \\
 Training Engine, Noam Scheduler, AMP, Logging & \textbf{Tự cài đặt} trên PyTorch (\texttt{engine.py}) \\
 Tokenizer (Word/BPE/Unigram) & Thư viện \texttt{tokenizers} (HuggingFace) \\
-Đánh giá BLEU & Thư viện \texttt{sacrebleu} \citep{post2018call} \\
+Đánh giá BLEU \& chrF++ & Thư viện \texttt{sacrebleu} \citep{post2018call} \\
 Mốc tham chiếu EnViT5 & \texttt{transformers} + \texttt{VietAI/envit5-translation} \\
 \bottomrule
 \end{tabular}
@@ -122,51 +131,113 @@ Mốc tham chiếu EnViT5 & \texttt{transformers} + \texttt{VietAI/envit5-transl
 \end{table}
 
 % =========================================================================
-% 4. EXPERIMENTS (TODO: TV1 & TV2 điền bảng số liệu cuối cùng sau khi chạy 20 epochs)
+% 4. EXPERIMENTS (TV1 & TV2)
 % =========================================================================
 \section{Thực nghiệm}
 
 \subsection{Dữ liệu và thiết lập huấn luyện}
-% TODO (TV1): Bảng thống kê IWSLT'15 (số cặp train/tst2012/tst2013, độ dài TB, tỉ lệ OOV của 3 tokenizer).
-% TODO (TV2): Cấu hình phần cứng (GPU T4/P100), siêu tham số chung (d_model=256, num_layers=3, n_heads=8, d_ff=1024, vocab=16000, batch_size=128, epochs=20), thời gian huấn luyện mỗi epoch.
+Toàn bộ thí nghiệm sử dụng bộ dữ liệu chuẩn \textbf{IWSLT'15 English--Vietnamese} (TED Talks) sau chuẩn hóa HTML unescape và Unicode NFC cho tiếng Việt. Tập huấn luyện lọc bỏ $911$ cặp rỗng hoặc dài quá $100$ từ ($133{,}317 \rightarrow 132{,}406$ cặp), trong khi hai tập đánh giá \texttt{tst2012} ($1{,}553$ câu) và \texttt{tst2013} ($1{,}268$ câu) được giữ nguyên số lượng và thứ tự gốc. Bảng~\ref{tab:eda_stats} tóm tắt thống kê dữ liệu và tỷ lệ OOV trên \texttt{tst2013}: tách từ mức từ (Word-level, từ điển tối đa $16{,}000$) chịu tỷ lệ OOV tới \textbf{2.93\%} ở tiếng Anh ($807/27{,}536$ token) và \textbf{0.64\%} ở tiếng Việt, trong khi BPE và SentencePiece giảm OOV xuống dưới \textbf{0.004\%} (chỉ $1$ token hiếm trên toàn tập test).
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Tập / Tokenizer} & \textbf{Số cặp} & \textbf{TB En/Vi} & \textbf{Từ duy nhất} & \textbf{OOV En/Vi} \\
+\midrule
+\texttt{train} (sau lọc) & 132{,}406 & 19.9 / 24.2 & 53{,}238 / 25{,}209 & -- \\
+\texttt{tst2012} (val) & 1{,}553 & 18.0 / 22.1 & 3{,}727 / 2{,}487 & -- \\
+\texttt{tst2013} (test) & 1{,}268 & 21.1 / 26.6 & 3{,}917 / 2{,}660 & -- \\
+\midrule
+Word-level (16k) & -- & -- & 16{,}000 / 13{,}367 & 2.93\% / 0.64\% \\
+BPE (16k) & -- & -- & 16{,}000 / 16{,}000 & 0.0035\% / 0.0029\% \\
+SentencePiece (16k) & -- & -- & 16{,}000 / 16{,}000 & 0.0028\% / 0.0024\% \\
+\bottomrule
+\end{tabular}
+\caption{Thống kê bộ dữ liệu IWSLT'15 và tỷ lệ token \texttt{<unk>} (OOV) của 3 bộ tách từ trên \texttt{tst2013} (từ \texttt{outputs/eda\_iwslt15.json}).}
+\label{tab:eda_stats}
+\end{table}
+
+\paragraph{Siêu tham số và phần cứng.}
+Các mô hình tự cài đặt dùng chung $d_{\text{model}}=256$, $L=3$ tầng ($H=8$, $d_{\text{ff}}=1024$ cho Transformer), dropout $0.1$, từ điển nguồn/đích $16{,}000$, batch size $128$, $20$ epochs, hạt giống cố định \texttt{seed} $= 42$ và FP16 AMP (chạy trên GPU RTX 3060 Laptop / Tesla T4). Đáng chú ý, với BiLSTM-Bahdanau (TF=1.0), mức mặc định $\text{lr} = 10^{-3}$ dưới FP16 làm mô hình mất ổn định ngay epoch 1 và suy biến thành dự đoán \texttt{<eos>} (BLEU $= 0.00$), nên cấu hình này được huấn luyện ổn định với $\text{lr} = 5 \times 10^{-4}$ (khớp \texttt{configs.py}).
 
 \subsection{Kết quả so sánh chính}
-% TODO (TV1 & TV2): Cập nhật bảng kết quả từ outputs/report_tables.tex sau khi hoàn tất chạy chuẩn hóa 20 epochs, bổ sung BiLSTM-Luong và EnViT5 Zero-shot/Fine-tuned.
+Bảng~\ref{tab:main_results} và Hình~\ref{fig:learning_curves} tổng hợp đầy đủ kết quả trên tập kiểm thử \texttt{tst2013} cho toàn bộ hệ thống chuẩn hóa 20 epoch:
+\begin{itemize}
+  \item \textbf{Transformer vượt trội BiLSTM-Attention:} Ở cùng cấu hình BPE và 20 epoch, Transformer ($L=3$, $17.8$M tham số) đạt \textbf{28.20 BLEU} (Beam $K=4$, PPL $9.21$), vượt BiLSTM-Bahdanau ($26.40$ BLEU, PPL $14.77$) $+1.80$ BLEU và vượt BiLSTM-Luong ($26.50$ BLEU, PPL $13.01$) $+1.70$ BLEU.
+  \item \textbf{So sánh 3 bộ tách từ trên Transformer (20 epochs):} \textbf{SentencePiece Unigram} đạt kết quả tốt nhất trong các biến thể $L=3$ với \textbf{28.43 BLEU} và PPL thấp nhất (\textbf{6.71}), kế đến là BPE (\textbf{28.20 BLEU}) và Word-level (\textbf{28.06 BLEU}).
+  \item \textbf{Mốc tham chiếu tiền huấn luyện EnViT5:} Ngay ở chế độ Zero-shot, EnViT5 đạt \textbf{38.35 BLEU} (PPL $4.11$); chỉ sau 1 epoch tinh chỉnh trên $30{,}000$ cặp câu TED Talks ($57$ phút), điểm BLEU tăng thêm $+1.26$ lên \textbf{39.61 BLEU} và PPL giảm sâu xuống \textbf{2.73}.
+\end{itemize}
+
 \begin{table*}[t]
 \centering
 \small
-\begin{tabular}{llccccc}
+\begin{tabular}{llcccccc}
 \toprule
-\textbf{Kiến trúc mô hình} & \textbf{Tokenizer} & \textbf{Tham số} & \textbf{Test Loss} $\downarrow$ & \textbf{Test PPL} $\downarrow$ & \textbf{BLEU (Greedy)} $\uparrow$ & \textbf{BLEU (Beam $K=4$)} $\uparrow$ \\
+\textbf{Kiến trúc mô hình} & \textbf{Tokenizer} & \textbf{Tham số} & \textbf{Thời gian} & \textbf{Test Loss} $\downarrow$ & \textbf{Test PPL} $\downarrow$ & \textbf{BLEU (G)} $\uparrow$ & \textbf{BLEU (B)} $\uparrow$ \\
 \midrule
-BiLSTM + Bahdanau (Tự cài) & BPE & -- & 2.5563 & 12.89 & 25.91 & 26.71 \\
-BiLSTM + Luong (Tự cài) & BPE & -- & \textit{TODO} & \textit{TODO} & \textit{TODO} & \textit{TODO} \\
-Transformer (Tự cài) & Word & -- & 2.1603 & 8.67 & 27.65 & 28.43 \\
-Transformer (Tự cài) & SentencePiece & -- & 1.9120 & 6.77 & 27.44 & 28.30 \\
-Transformer (Tự cài) & BPE & -- & 2.2288 & 9.29 & 27.52 & \textbf{28.63} \\
+BiLSTM + Bahdanau (TF=1.0) & BPE & 18.7M & 2h10m & 2.6929 & 14.77 & 25.51 & 26.40 \\
+BiLSTM + Luong (TF=1.0) & BPE & 18.7M & 2h52m & 2.5657 & 13.01 & 25.93 & 26.50 \\
+BiLSTM + Bahdanau (TF=0.5) & BPE & 18.7M & 7h01m & 2.9346 & 18.81 & 23.67 & 24.87 \\
 \midrule
-Pretrained EnViT5 (Zero-Shot) & SentencePiece & -- & \textit{TODO} & \textit{TODO} & \textit{TODO} & \textit{TODO} \\
-Pretrained EnViT5 (Fine-Tuned) & SentencePiece & -- & \textit{TODO} & \textit{TODO} & 39.63 & \textbf{39.70} \\
+Transformer ($L=3$, 20ep) & Word & 16.5M & 2h12m & 2.1689 & 8.75 & 27.42 & 28.06 \\
+Transformer ($L=3$, 20ep) & BPE & 17.8M & 3h29m & 2.2201 & 9.21 & 27.62 & 28.20 \\
+Transformer ($L=3$, 20ep) & SentencePiece & 17.8M & 2h47m & \textbf{1.9030} & \textbf{6.71} & 28.21 & 28.43 \\
+Transformer ($L=3$, LS=0.0) & BPE & 17.8M & 1h43m & 2.2407 & 9.40 & 27.30 & 27.73 \\
+Transformer ($L=3$, No PosEnc) & BPE & 17.8M & 1h08m & 2.9631 & 19.36 & 14.42 & 15.00 \\
+Transformer ($L=2$) & BPE & 16.0M & 54m47s & 2.2782 & 9.76 & 27.82 & 27.95 \\
+Transformer ($L=4$) & BPE & 19.7M & 1h21m & 2.2039 & 9.06 & \textbf{28.43} & \textbf{28.55} \\
+\midrule
+Pretrained EnViT5 (Zero-Shot) & SentencePiece & 275.1M & -- & 1.4143 & 4.11 & 37.37 & 38.35 \\
+Pretrained EnViT5 (Fine-Tuned) & SentencePiece & 275.1M & 57m01s & \textbf{1.0033} & \textbf{2.73} & \textbf{39.31} & \textbf{39.61} \\
 \bottomrule
 \end{tabular}
-\caption{Kết quả đánh giá trên tập kiểm thử chính thức IWSLT'15 \texttt{tst2013} (cần cập nhật số liệu đồng bộ 20 epochs và số tham số).}
+\caption{Kết quả đánh giá tổng hợp trên tập kiểm thử chính thức IWSLT'15 \texttt{tst2013} ($1{,}268$ câu, Beam Search $K=4$, $\alpha=0.6$).}
 \label{tab:main_results}
 \end{table*}
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../outputs/fig_learning_curves.png}
+\caption{Diễn biến huấn luyện (Training Loss, Validation Perplexity theo thang log, và Validation Greedy BLEU) của toàn bộ mô hình tự cài đặt trên IWSLT'15.}
+\label{fig:learning_curves}
+\end{figure*}
+
 % =========================================================================
-% 5. ANALYSIS (TODO: TV1 & TV3)
+% 5. ANALYSIS (TV1, TV2 & TV3)
 % =========================================================================
 \section{Phân tích và Thảo luận}
 
 \subsection{Thí nghiệm lược bỏ (Ablation Study)}
-% TODO (TV1): Bổ sung bảng Ablation Tokenizer (Word vs BPE vs SentencePiece đồng bộ 20 epochs) và Beam Size (K=1,2,4,8 + độ trễ suy luận).
-% TODO (TV2): Bổ sung Ablation Teacher Forcing (1.0 vs 0.5) và Label Smoothing (0.1 vs 0.0).
+
+\paragraph{Lược bỏ kỹ thuật huấn luyện (Attention, Teacher Forcing, Label Smoothing).}
+Từ Bảng~\ref{tab:main_results}: (1) Trên BiLSTM, chú ý Luong đạt \textbf{26.50 BLEU} (nhỉnh hơn Bahdanau $+0.10$ BLEU với PPL thấp hơn đáng kể: $13.01$ vs. $14.77$); (2) Giảm Teacher Forcing từ $1.0$ xuống $0.5$ (Scheduled Sampling) làm BLEU giảm $-1.53$ điểm ($26.40 \rightarrow 24.87$) đồng thời tăng thời gian huấn luyện gấp $3.2\times$ ($2$h$10$m $\rightarrow 7$h$01$m) do không tận dụng được nhánh cuDNN vector hóa; (3) Tắt Label Smoothing ($\epsilon = 0.0$ vs. $0.1$) trên Transformer BPE làm BLEU giảm $-0.47$ điểm ($28.20 \rightarrow 27.73$) dù Training Loss giảm thấp hơn, khẳng định tác dụng điều chuẩn chống quá khớp của làm mịn nhãn.
+
+\paragraph{Khảo sát độ rộng Beam Search ($K \in \{1, 2, 4, 8\}$).}
+Bảng~\ref{tab:beam_sweep} trình bày đánh đổi giữa chất lượng và độ trễ giải mã trên cùng một checkpoint \texttt{transformer\_bpe} (epoch 17, RTX 3060 Laptop). Tăng $K$ từ $1 \rightarrow 2$ mang lại mức cải thiện lớn nhất ($+0.49$ BLEU, chỉ tốn thêm $+15.5\%$ thời gian); tăng tiếp lên $K=4$ bổ sung $+0.10$ BLEU ($28.20$); trong khi $K=8$ chỉ tăng thêm $+0.07$ BLEU ($28.27$) nhưng tốn thêm $+22.4\%$ thời gian so với $K=4$. Vì vậy $K=4$ là điểm cân bằng tối ưu cho toàn bộ hệ thống.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{cccc}
+\toprule
+\textbf{Beam $K$} & \textbf{Test BLEU} $\uparrow$ & \textbf{$\Delta$ BLEU} & \textbf{Thời gian (giây)} \\
+\midrule
+$K=1$ & 27.62 & -- & 223.9s \\
+$K=2$ & 28.11 & +0.49 & 258.6s \\
+$K=4$ & 28.20 & +0.58 & 282.3s \\
+$K=8$ & \textbf{28.27} & \textbf{+0.65} & 345.4s \\
+\bottomrule
+\end{tabular}
+\caption{Khảo sát Beam Search $K \in \{1,2,4,8\}$ trên cùng checkpoint Transformer BPE (\texttt{tst2013}, $1{,}268$ câu).}
+\label{tab:beam_sweep}
+\end{table}
 
 \paragraph{Lược bỏ kiến trúc Transformer (Mã hóa vị trí và độ sâu tầng).}
-Bảng~\ref{tab:transformer_ablation} và Hình~\ref{fig:ablation_length} trình bày kết quả lược bỏ trên mô hình Transformer (BPE, 20 epochs, GPU Tesla T4). Hai phát hiện quan trọng rút ra:
+Bảng~\ref{tab:transformer_ablation} và Hình~\ref{fig:ablation_length} trình bày kết quả lược bỏ kiến trúc Transformer (BPE, 20 epochs):
 \begin{itemize}
-  \item \textbf{Vai trò sống còn của \texttt{PositionalEncoding}:} Khi tắt mã hóa vị trí (\texttt{No PosEnc}), điểm Beam BLEU sụt giảm mạnh từ \textbf{28.63} xuống \textbf{15.00} ($-13.63$ điểm), Perplexity tăng gấp đôi ($9.29 \rightarrow 19.36$) và \texttt{chrF++} giảm từ $47.47$ xuống $36.22$. Đặc biệt, Hình~\ref{fig:ablation_length} cho thấy mức suy giảm tỷ lệ thuận với độ dài câu: từ $21.88$ BLEU ở câu ngắn ($<15$ từ) tụt xuống chỉ còn \textbf{10.87} BLEU ở câu dài ($>40$ từ), so với độ ổn định cao của mô hình có mã hóa vị trí ($29.20 \rightarrow 27.30$). Nguyên nhân là tự chú ý thuần túy có tính bất biến hoán vị (permutation-equivariant), dẫn tới ghép sai quan hệ cú pháp (ví dụ câu \#931: \textit{``my big dream \dots aircraft engineer and pilot when I grow up''} bị \texttt{No PosEnc} dịch lệch thành \textit{``một phi công lớn khi tôi phát triển máy bay''}).
-  \item \textbf{Đánh đổi giữa độ sâu tầng ($L \in \{2, 3, 4\}$) và chi phí:} Tăng từ $L=2$ ($15.99$M tham số, $27.95$ BLEU) lên $L=3$ ($17.83$M tham số, $28.63$ BLEU) cải thiện rõ chất lượng dịch. Tuy nhiên, tăng tiếp lên $L=4$ ($19.68$M tham số, $28.55$ BLEU) làm thời gian huấn luyện tăng $+48\%$ ($81.3$ phút so với $54.8$ phút ở $L=2$) và đạt đỉnh sớm ở epoch 12 trước khi có dấu hiệu quá khớp nhẹ trên 133 nghìn cặp câu, khẳng định $L=3$ là điểm cân bằng tối ưu.
+  \item \textbf{Vai trò sống còn của \texttt{PositionalEncoding}:} Khi tắt mã hóa vị trí (\texttt{No PosEnc}), điểm Beam BLEU sụt giảm mạnh từ \textbf{28.20} xuống \textbf{15.00} ($-13.20$ điểm), Perplexity tăng hơn gấp đôi ($9.21 \rightarrow 19.36$) và \texttt{chrF++} giảm từ $47.19$ xuống $36.22$. Hình~\ref{fig:ablation_length} cho thấy mức suy giảm tỷ lệ thuận với độ dài câu: từ $21.88$ BLEU ở câu ngắn ($<15$ từ) tụt xuống chỉ còn \textbf{10.87} BLEU ở câu dài ($>40$ từ). Nguyên nhân là tự chú ý thuần túy có tính bất biến hoán vị (permutation-equivariant), dẫn tới ghép sai quan hệ cú pháp (ví dụ câu \#931: \textit{``my big dream \dots aircraft engineer and pilot when I grow up''} bị \texttt{No PosEnc} dịch lệch thành \textit{``một phi công lớn khi tôi phát triển máy bay''}).
+  \item \textbf{Đánh đổi giữa độ sâu tầng ($L \in \{2, 3, 4\}$) và chi phí:} Tăng từ $L=2$ ($16.0$M tham số, $27.95$ BLEU) lên $L=3$ ($17.8$M tham số, $28.20$ BLEU) và $L=4$ ($19.7$M tham số, $28.55$ BLEU) cải thiện đều chất lượng dịch. Tuy nhiên, $L=4$ tăng $+48\%$ thời gian huấn luyện so với $L=2$ ($81.3$ phút vs. $54.8$ phút trên Tesla T4) và đạt đỉnh validation sớm ở epoch 12 trước khi bão hòa nhẹ trên $132$k câu.
 \end{itemize}
 
 \begin{table*}[t]
@@ -174,12 +245,12 @@ Bảng~\ref{tab:transformer_ablation} và Hình~\ref{fig:ablation_length} trình
 \small
 \begin{tabular}{lccccccc}
 \toprule
-\textbf{Biến thể Transformer (BPE)} & \textbf{Tham số} & \textbf{Thời gian} & \textbf{Test PPL} $\downarrow$ & \textbf{BLEU (G)} $\uparrow$ & \textbf{BLEU (B)} $\uparrow$ & \textbf{chrF++} $\uparrow$ & \textbf{BLEU ($>40$ từ)} \\
+\textbf{Biến thể Transformer (BPE)} & \textbf{Tham số} & \textbf{Test PPL} $\downarrow$ & \textbf{BLEU (G)} $\uparrow$ & \textbf{BLEU (B)} $\uparrow$ & \textbf{chrF++} $\uparrow$ & \textbf{BLEU ($>40$ từ)} \\
 \midrule
-Transformer ($L=3$, No PosEnc) & 17.83M & 68.2 phút & 19.36 & 14.42 & 15.00 & 36.22 & 10.87 \\
-Transformer ($L=2$) & 15.99M & 54.8 phút & 9.76 & 27.82 & 27.95 & 47.03 & 26.83 \\
-Transformer ($L=3$, chuẩn) & 17.83M & -- & 9.29 & 27.52 & \textbf{28.63} & -- & -- \\
-Transformer ($L=4$) & 19.68M & 81.3 phút & \textbf{9.06} & \textbf{28.43} & 28.55 & \textbf{47.47} & \textbf{27.30} \\
+Transformer ($L=3$, No PosEnc) & 17.83M & 19.36 & 14.42 & 15.00 & 36.22 & 10.87 \\
+Transformer ($L=2$) & 15.99M & 9.76 & 27.82 & 27.95 & 47.03 & 26.83 \\
+Transformer ($L=3$, chuẩn 20ep) & 17.83M & 9.21 & 27.62 & 28.20 & 47.19 & \textbf{27.76} \\
+Transformer ($L=4$) & 19.68M & \textbf{9.06} & \textbf{28.43} & \textbf{28.55} & \textbf{47.47} & 27.30 \\
 \bottomrule
 \end{tabular}
 \caption{Kết quả thí nghiệm lược bỏ kiến trúc Transformer trên tập \texttt{tst2013} (Beam Search $K=4$, $\alpha=0.6$).}
@@ -194,7 +265,22 @@ Transformer ($L=4$) & 19.68M & 81.3 phút & \textbf{9.06} & \textbf{28.43} & 28.
 \end{figure}
 
 \subsection{Phân tích lỗi định lượng và định tính}
-% TODO (TV1): Bổ sung so sánh đường cong BLEU theo độ dài câu với BiLSTM-Attention & EnViT5, và bảng phân loại 5--6 lỗi tiêu biểu (bao gồm thiên lệch ngữ cảnh "the best" -> "người giỏi nhất" và lỗi OOV của Word-level).
+Hình~\ref{fig:error_by_length} so sánh BLEU và chrF++ theo 4 nhóm độ dài câu nguồn trên \texttt{tst2013} ($<15$: $485$ câu; $15\text{--}24$: $384$ câu; $25\text{--}40$: $284$ câu; $>40$: $115$ câu). Transformer vượt BiLSTM-Bahdanau nhất quán trên mọi nhóm độ dài: từ $+2.13$ BLEU ở câu ngắn ($29.19$ vs. $27.06$) đến $+2.05$ BLEU ở nhóm $25\text{--}40$ từ ($27.68$ vs. $25.63$) và $+1.60$ BLEU ở câu rất dài $>40$ từ ($27.76$ vs. $26.15$; chrF++ $47.86$ vs. $45.75$). Trong khi đó, EnViT5 duy trì độ ổn định vượt trội trên câu dài ($40.30$ BLEU, $59.20$ chrF++ ở nhóm $>40$ từ).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../outputs/fig_error_by_length.png}
+\caption{So sánh Corpus BLEU và chrF++ theo 4 nhóm độ dài câu nguồn trên \texttt{tst2013} (Beam $K=4$) giữa BiLSTM-Bahdanau, Transformer BPE và Pretrained EnViT5.}
+\label{fig:error_by_length}
+\end{figure*}
+
+Phân tích định tính các câu có sentence-BLEU thấp nhất trong \texttt{outputs/error\_analysis.json} chỉ ra 4 nhóm lỗi điển hình:
+\begin{enumerate}
+  \item \textbf{Bỏ sót vế câu / dừng sớm (\texttt{<eos>} sớm):} Trên câu \#100 (\textit{``Samuel is 16 . He 's tall . He 's very handsome .''}), BiLSTM cắt cụt thành \textit{``Samuel 16''} (BLEU $0.2$), trong khi Transformer dịch đầy đủ các vế (\textit{``Samuel là 16 . Nó cao . Nó rất đẹp trai .''}, BLEU $22.0$). Tương tự trên câu dài \#387 ($25\text{--}40$ từ), BiLSTM sinh chuỗi rỗng còn Transformer giữ được mệnh đề chính.
+  \item \textbf{Lặp từ cục bộ:} Trên câu \#12 (\textit{``A lifeless woman was lying on the ground, while an emaciated child...''}), BiLSTM mắc lỗi lặp \textit{``Một người phụ nữ không có người phụ nữ sống trên mặt đất, trong khi một đứa trẻ trẻ em nhỏ...''}.
+  \item \textbf{Dịch sai ngữ cảnh và sắc thái từ vựng:} Cả hai mô hình tự cài đặt dịch sai từ cảm xúc hiếm ở câu \#1229 (\textit{``Terrified of his master''} $\rightarrow$ \textit{``Thật ra sự nghiệp''} / \textit{``Tuyệt vời của ông ấy''}), hoặc dịch \textit{``the best''} theo nghĩa người (\textit{``người giỏi nhất''}) trong câu mẫu.
+  \item \textbf{Từ hiếm và khác biệt diễn đạt tự nhiên:} Ở câu ngắn \#774 (\textit{``It 's much better than that .''}), cả hai mô hình dịch đúng nghĩa (\textit{``Nó tốt hơn thế .''} / \textit{``Tốt hơn thế .''}) nhưng BLEU $= 0.0$ do tham chiếu dùng diễn đạt khẩu ngữ (\textit{``Hơn mức đó nhiều chứ''}), minh họa giới hạn của phép đo trùng khớp $n$-gram bề mặt.
+\end{enumerate}
 
 \subsection{Trực quan hóa bản đồ chú ý (Attention Visualization)}
 Hình~\ref{fig:attn_compare} đối chiếu bản đồ chú ý chéo 2 chiều giữa mô hình Transformer có mã hóa vị trí ($L=4$) và không có mã hóa vị trí (\texttt{No PosEnc}) trên cùng câu mẫu:
@@ -226,7 +312,7 @@ Hình~\ref{fig:attn_compare} đối chiếu bản đồ chú ý chéo 2 chiều 
 % 6. CONCLUSION (TV3)
 % =========================================================================
 \section{Kết luận}
-Báo cáo đã trình bày quá trình tự cài đặt, huấn luyện có kiểm soát và phân tích chuyên sâu các mô hình dịch máy Anh--Việt trên tập dữ liệu IWSLT'15. Thực nghiệm khẳng định ưu thế rõ rệt của kiến trúc Transformer tự cài đặt so với Seq2Seq BiLSTM-Attention cả về điểm BLEU lẫn tốc độ hội tụ, đồng thời cho thấy hiệu quả vượt trội của biểu diễn tiền huấn luyện quy mô lớn (EnViT5). Trong tương lai, nhóm dự kiến mở rộng sang dịch song hướng Anh$\leftrightarrow$Việt, áp dụng kỹ thuật tăng cường dữ liệu dịch ngược (back-translation) và lượng tử hóa mô hình để triển khai thời gian thực trên thiết bị biên.
+Báo cáo đã trình bày quá trình tự cài đặt, huấn luyện có kiểm soát và phân tích chuyên sâu các mô hình dịch máy Anh--Việt trên tập dữ liệu IWSLT'15. Thực nghiệm chuẩn hóa 20 epoch khẳng định ưu thế rõ rệt của kiến trúc Transformer tự cài đặt ($28.20\text{--}28.55$ BLEU) so với Seq2Seq BiLSTM-Attention ($26.40\text{--}26.50$ BLEU) trên mọi nhóm độ dài câu, chứng minh vai trò then chốt của \texttt{PositionalEncoding}, tách từ subword (BPE/SentencePiece) và Beam Search ($K=4$), đồng thời cho thấy hiệu quả vượt trội của biểu diễn tiền huấn luyện quy mô lớn (EnViT5 đạt $39.61$ BLEU sau 1 epoch tinh chỉnh). Trong tương lai, nhóm dự kiến mở rộng sang dịch song hướng Anh$\leftrightarrow$Việt, áp dụng kỹ thuật tăng cường dữ liệu dịch ngược (back-translation) và lượng tử hóa mô hình để triển khai thời gian thực trên thiết bị biên.
 
 % =========================================================================
 % LIMITATIONS (BẮT BUỘC — KHÔNG TÍNH VÀO 8 TRANG)
@@ -234,8 +320,8 @@ Báo cáo đã trình bày quá trình tự cài đặt, huấn luyện có ki�
 \section*{Hạn chế của nghiên cứu (Limitations)}
 \begin{itemize}
   \item \textbf{Hạn chế về dữ liệu:} Bộ dữ liệu IWSLT'15 chủ yếu thuộc miền bài nói TED Talks (văn nói học thuật/đại chúng), do đó các mô hình tự cài đặt chưa khái quát hóa tốt sang các miền chuyên biệt như pháp lý, y tế hoặc tin tức.
-  \item \textbf{Hạn chế về phương pháp và tính toán:} Do giới hạn tài nguyên một GPU (T4/P100), các mô hình tự cài đặt chỉ dùng kích thước nhỏ ($d_{\text{model}}=256$, 3 tầng) với từ điển 16{,}000 token và chưa thử nghiệm các kỹ thuật như chia sẻ trọng số embedding (weight tying) hay back-translation.
-  \item \textbf{Hạn chế về cách đánh giá:} Chỉ số BLEU đo độ trùng khớp $n$-gram bề mặt nên có thể chấm thấp các bản dịch đồng nghĩa hợp lý trong tiếng Việt; nhóm chưa thực hiện đánh giá thủ công quy mô lớn (human evaluation) hay các chỉ số ngữ nghĩa học sâu như COMET.
+  \item \textbf{Hạn chế về phương pháp và tính toán:} Do giới hạn tài nguyên một GPU (T4/RTX 3060), các mô hình tự cài đặt dùng kích thước nhỏ ($d_{\text{model}}=256$, $L \in \{2,3,4\}$) với từ điển $16{,}000$ token, mỗi cấu hình chạy 1 hạt giống (\texttt{seed}=42) nên chênh lệch nhỏ dưới $0.5$ BLEU cần nhiều hạt giống hơn để khẳng định ý nghĩa thống kê, và BiLSTM-Bahdanau phải dùng $\text{lr}=5\times 10^{-4}$ thay vì $10^{-3}$ để ổn định dưới FP16.
+  \item \textbf{Hạn chế về cách đánh giá:} Chỉ số BLEU đo độ trùng khớp $n$-gram bề mặt nên có thể chấm thấp các bản dịch đồng nghĩa hợp lý trong tiếng Việt (như câu \#774); nhóm chưa thực hiện đánh giá thủ công quy mô lớn (human evaluation) hay các chỉ số ngữ nghĩa học sâu như COMET.
 \end{itemize}
 
 % =========================================================================
@@ -243,9 +329,9 @@ Báo cáo đã trình bày quá trình tự cài đặt, huấn luyện có ki�
 % =========================================================================
 \section*{Đóng góp của thành viên và Khai báo sử dụng AI}
 \begin{itemize}
-  \item \textbf{Thành viên 1 (33.3\%):} Xây dựng pipeline dữ liệu, thống kê EDA, so sánh 3 tokenizer, khảo sát Beam Search, phân tích lỗi định lượng theo độ dài câu và viết mục Dữ liệu, Đánh giá, Phân tích lỗi, Hạn chế.
-  \item \textbf{Thành viên 2 (33.3\%):} Cài đặt và chạy thực nghiệm Seq2Seq BiLSTM (Bahdanau/Luong), tinh chỉnh EnViT5 (Zero-shot/Fine-tuned), tích hợp logging W\&B/TensorBoard, quản lý checkpoint/README và viết mục Công trình liên quan, Phương pháp (BiLSTM/EnViT5), Thực nghiệm.
-  \item \textbf{Thành viên 3 (33.3\%):} Cài đặt Transformer từ đầu, chạy ablation kiến trúc Transformer, trực quan hóa Multi-Head Attention, xây dựng ứng dụng demo tương tác Gradio, dựng khung báo cáo LaTeX ACL và viết Tóm tắt, Giới thiệu, Phương pháp (Transformer), Kết luận.
+  \item \textbf{Thành viên 1 (33.3\%):} Xây dựng pipeline dữ liệu, thống kê EDA/OOV, chuẩn hóa so sánh 3 tokenizer (20 epochs), khảo sát Beam Search ($K \in \{1,2,4,8\}$), phân tích lỗi định lượng theo độ dài câu và viết mục Dữ liệu, Đánh giá, Phân tích lỗi, Hạn chế.
+  \item \textbf{Thành viên 2 (33.3\%):} Cài đặt và chạy thực nghiệm Seq2Seq BiLSTM (Bahdanau/Luong, TF=0.5), ablation Label Smoothing, tinh chỉnh EnViT5 (Zero-shot/Fine-tuned), tích hợp logging W\&B/TensorBoard, quản lý checkpoint/README và viết mục Công trình liên quan, Phương pháp (BiLSTM/EnViT5), Thực nghiệm.
+  \item \textbf{Thành viên 3 (33.3\%):} Cài đặt Transformer từ đầu, chạy ablation kiến trúc Transformer ($L=2/4$, No PosEnc), trực quan hóa Multi-Head Attention, xây dựng ứng dụng demo tương tác Gradio, dựng khung báo cáo LaTeX ACL và viết Tóm tắt, Giới thiệu, Phương pháp (Transformer), Kết luận.
 \end{itemize}
 
 \paragraph{Khai báo sử dụng công cụ AI.}

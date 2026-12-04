@@ -9,14 +9,18 @@
 \toprule
 \textbf{Model Architecture} & \textbf{Tokenizer} & \textbf{Test Loss} $\downarrow$ & \textbf{Test PPL} $\downarrow$ & \textbf{BLEU (Greedy)} $\uparrow$ & \textbf{BLEU (Beam $K=4$)} $\uparrow$ \\
 \midrule
-Pretrained EnViT5 (Fine-Tuned) & Sentencepiece & 1.0318 & -- & 39.63 & \textbf{39.70} \\
-BiLSTM + Bahdanau (BPE) & Bpe & 2.5563 & 12.89 & 25.91 & \textbf{26.71} \\
-Transformer (BPE) & Bpe & 2.2288 & 9.29 & 27.52 & \textbf{28.63} \\
+BiLSTM + Bahdanau (BPE) & Bpe & 2.6929 & 14.77 & 25.51 & \textbf{26.40} \\
+BiLSTM + Luong (BPE) & Bpe & 2.5657 & 13.01 & 25.93 & \textbf{26.50} \\
+BiLSTM + Bahdanau (TF=0.5) & Bpe & 2.9346 & 18.81 & 23.67 & \textbf{24.87} \\
+Transformer (Word, 20ep) & Word & 2.1689 & 8.75 & 27.42 & \textbf{28.06} \\
+Transformer (BPE, 20ep) & Bpe & 2.2201 & 9.21 & 27.62 & \textbf{28.20} \\
+Transformer (SentencePiece, 20ep) & Sentencepiece & 1.9030 & 6.71 & 28.21 & \textbf{28.43} \\
 Transformer (2 Layers) & Bpe & 2.2782 & 9.76 & 27.82 & \textbf{27.95} \\
 Transformer (4 Layers) & Bpe & 2.2039 & 9.06 & 28.43 & \textbf{28.55} \\
 Transformer (No PosEnc) & Bpe & 2.9631 & 19.36 & 14.42 & \textbf{15.00} \\
-Transformer (SentencePiece) & Sentencepiece & 1.9120 & 6.77 & 27.44 & \textbf{28.30} \\
-Transformer (Word) & Word & 2.1603 & 8.67 & 27.65 & \textbf{28.43} \\
+Transformer (LS=0.0) & Bpe & 2.2407 & 9.40 & 27.30 & \textbf{27.73} \\
+EnViT5 (Zero-shot) & Sentencepiece & 1.4143 & 4.11 & 37.37 & \textbf{38.35} \\
+EnViT5 (Fine-tuned) & Sentencepiece & 1.0033 & 2.73 & 39.31 & \textbf{39.61} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -32,14 +36,18 @@ Transformer (Word) & Word & 2.1603 & 8.67 & 27.65 & \textbf{28.43} \\
 \textbf{Source (En)} & \textit{When I was little, I thought my country was the best on the planet.} \\
 \textbf{Reference (Vi)} & \textit{Khi tôi còn nhỏ, tôi nghĩ đất nước mình là tuyệt vời nhất trên hành tinh này.} \\
 \midrule
-Pretrained EnViT5 (Fine-Tuned) & Khi tôi còn nhỏ , tôi nghĩ đất nước mình là tốt nhất trên hành tinh này \\
-BiLSTM + Bahdanau (BPE) & Khi tôi còn nhỏ , tôi nghĩ đất nước tôi là người giỏi nhất trên hành tinh . \\
-Transformer (BPE) & Khi tôi còn nhỏ , tôi nghĩ đất nước tôi là người giỏi nhất trên hành tinh . \\
+BiLSTM + Bahdanau (BPE) & Khi tôi còn nhỏ tôi nghĩ đất nước của tôi là tốt nhất trên hành tinh . \\
+BiLSTM + Luong (BPE) & Khi tôi còn nhỏ , tôi nghĩ đất nước tôi là giỏi nhất hành tinh . \\
+BiLSTM + Bahdanau (TF=0.5) & Khi tôi còn nhỏ hơn , tôi nghĩ đất nước của tôi là điều tốt nhất trên hành tinh . \\
+Transformer (Word, 20ep) & Khi tôi còn nhỏ, tôi nghĩ đất nước tôi là đất nước tốt nhất trên hành tinh này. \\
+Transformer (BPE, 20ep) & Khi tôi còn nhỏ thôi , tôi nghĩ đất nước tôi là tốt nhất trên hành tinh này . \\
+Transformer (SentencePiece, 20ep) & Khi tôi còn nhỏ , tôi nghĩ đất nước tôi là điều tốt nhất trên hành tinh này . \\
 Transformer (2 Layers) & Khi tôi còn nhỏ , tôi nghĩ đất nước của tôi là tốt nhất trên hành tinh này . \\
 Transformer (4 Layers) & Khi tôi còn nhỏ , tôi nghĩ đất nước tôi là người giỏi nhất trên hành tinh . \\
 Transformer (No PosEnc) & Khi tôi còn nhỏ , tôi nghĩ rằng đất nước tôi là đất nước tốt nhất trên hành tinh của mình . \\
-Transformer (SentencePiece) & Khi tôi còn nhỏ , tôi nghĩ đất nước tôi là người tốt nhất trên hành tinh này . \\
-Transformer (Word) & Khi tôi còn nhỏ, tôi nghĩ đất nước tôi là người tốt nhất trên hành tinh. \\
+Transformer (LS=0.0) & Khi tôi còn nhỏ , tôi nghĩ đất nước tôi là tốt nhất trên hành tinh này . \\
+EnViT5 (Zero-shot) & Khi tôi còn nhỏ, tôi nghĩ đất nước tôi là tốt nhất trên hành tinh. \\
+EnViT5 (Fine-tuned) & Khi tôi còn nhỏ , tôi nghĩ đất nước tôi là tốt nhất trên hành tinh này \\
 \bottomrule
 \end{tabular}
 \end{table}

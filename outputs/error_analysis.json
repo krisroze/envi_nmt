@@ -1,0 +1,911 @@
+{
+  "beam_size": 4,
+  "num_sentences": 1268,
+  "metric_config": {
+    "sacrebleu_version": "2.6.0",
+    "corpus_bleu": {
+      "effective_order": false,
+      "signature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0"
+    },
+    "corpus_chrfpp": {
+      "word_order": 2,
+      "signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0"
+    },
+    "sentence_bleu": {
+      "effective_order": true,
+      "signature": "nrefs:1|case:mixed|eff:yes|tok:13a|smooth:exp|version:2.6.0"
+    }
+  },
+  "systems": {
+    "bilstm": {
+      "label": "BiLSTM + Attention",
+      "experiment": "seq2seq_lstm_bahdanau_bpe",
+      "source_path": "outputs/preds_seq2seq_lstm_bahdanau_bpe.json",
+      "beam_size": 4,
+      "overall_bleu": 26.40109832020727,
+      "overall_chrfpp": 45.32396284178998
+    },
+    "transformer": {
+      "label": "Transformer",
+      "experiment": "transformer_bpe_20ep",
+      "source_path": "outputs/preds_transformer_bpe_K4.json",
+      "beam_size": 4,
+      "overall_bleu": 28.204224864864674,
+      "overall_chrfpp": 47.1948043714879
+    },
+    "envit5": {
+      "label": "Pretrained EnViT5",
+      "experiment": "pretrained_envit5",
+      "source_path": "outputs/preds_pretrained_envit5.json",
+      "beam_size": 4,
+      "overall_bleu": 39.611149272051684,
+      "overall_chrfpp": 57.32369507757039
+    }
+  },
+  "length_buckets": [
+    "<15",
+    "15–24",
+    "25–40",
+    ">40"
+  ],
+  "by_length": {
+    "<15": {
+      "min_words": 0,
+      "max_words": 14,
+      "num_pairs": 485,
+      "systems": {
+        "bilstm": {
+          "bleu": 27.05597289014274,
+          "chrfpp": 44.858322575928526
+        },
+        "transformer": {
+          "bleu": 29.18723059561182,
+          "chrfpp": 46.44125577764818
+        },
+        "envit5": {
+          "bleu": 39.2186305577897,
+          "chrfpp": 55.68210869497575
+        }
+      }
+    },
+    "15–24": {
+      "min_words": 15,
+      "max_words": 24,
+      "num_pairs": 384,
+      "systems": {
+        "bilstm": {
+          "bleu": 27.21988758966994,
+          "chrfpp": 45.72619019657933
+        },
+        "transformer": {
+          "bleu": 28.727412554367834,
+          "chrfpp": 47.34957728660889
+        },
+        "envit5": {
+          "bleu": 40.33325690737075,
+          "chrfpp": 57.55796717577844
+        }
+      }
+    },
+    "25–40": {
+      "min_words": 25,
+      "max_words": 40,
+      "num_pairs": 284,
+      "systems": {
+        "bilstm": {
+          "bleu": 25.63423240879855,
+          "chrfpp": 44.95707132572757
+        },
+        "transformer": {
+          "bleu": 27.681951578282554,
+          "chrfpp": 47.01508142191016
+        },
+        "envit5": {
+          "bleu": 38.28900370260777,
+          "chrfpp": 56.65080498707478
+        }
+      }
+    },
+    ">40": {
+      "min_words": 41,
+      "max_words": null,
+      "num_pairs": 115,
+      "systems": {
+        "bilstm": {
+          "bleu": 26.151831856752292,
+          "chrfpp": 45.74986054716702
+        },
+        "transformer": {
+          "bleu": 27.755794276839413,
+          "chrfpp": 47.85819811973279
+        },
+        "envit5": {
+          "bleu": 40.30453978479039,
+          "chrfpp": 59.20016627704582
+        }
+      }
+    }
+  },
+  "error_taxonomy": {
+    "clause_omission": "Bỏ sót vế câu",
+    "word_repetition": "Lặp từ",
+    "wrong_context": "Dịch sai ngữ cảnh",
+    "rare_or_proper_noun": "Từ hiếm / tên riêng"
+  },
+  "examples": {
+    "selection_rule": "Top-10 highest and Top-10 lowest per model by sentence-BLEU (effective_order=True); ties broken by ascending original line_id.",
+    "sample_limit": 10,
+    "bilstm": {
+      "highest_10": [
+        {
+          "line_id": 105,
+          "src": "But most people don 't agree .",
+          "src_word_len": 7,
+          "length_bucket": "<15",
+          "ref": "Nhưng hầu hết mọi người không đồng ý .",
+          "bilstm_pred": "Nhưng hầu hết mọi người không đồng ý .",
+          "transformer_pred": "Nhưng đa số người không đồng ý .",
+          "envit5_pred": "Nhưng hầu hết mọi người không đồng ý .",
+          "bilstm_sentence_bleu": 100.00000000000004,
+          "transformer_sentence_bleu": 47.750342648354646,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 198,
+          "src": "Not exactly .",
+          "src_word_len": 3,
+          "length_bucket": "<15",
+          "ref": "Không đúng .",
+          "bilstm_pred": "Không đúng .",
+          "transformer_pred": "Không chính xác .",
+          "envit5_pred": "Không hẳn thế .",
+          "bilstm_sentence_bleu": 100.00000000000004,
+          "transformer_sentence_bleu": 18.99589214128981,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 372,
+          "src": "Today I am 22 .",
+          "src_word_len": 5,
+          "length_bucket": "<15",
+          "ref": "Hôm nay tôi 22 tuổi .",
+          "bilstm_pred": "Hôm nay tôi 22 tuổi .",
+          "transformer_pred": "Hôm nay tôi là 22 .",
+          "envit5_pred": "Hôm nay tôi 22 tuổi .",
+          "bilstm_sentence_bleu": 100.00000000000004,
+          "transformer_sentence_bleu": 34.32945239845197,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 489,
+          "src": "Thank you .",
+          "src_word_len": 3,
+          "length_bucket": "<15",
+          "ref": "Cảm ơn .",
+          "bilstm_pred": "Cảm ơn .",
+          "transformer_pred": "Cảm ơn .",
+          "envit5_pred": "Cảm ơn .",
+          "bilstm_sentence_bleu": 100.00000000000004,
+          "transformer_sentence_bleu": 100.00000000000004,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 516,
+          "src": "Thank you .",
+          "src_word_len": 3,
+          "length_bucket": "<15",
+          "ref": "Cảm ơn .",
+          "bilstm_pred": "Cảm ơn .",
+          "transformer_pred": "Cảm ơn .",
+          "envit5_pred": "Cảm ơn .",
+          "bilstm_sentence_bleu": 100.00000000000004,
+          "transformer_sentence_bleu": 100.00000000000004,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 602,
+          "src": "Actually , for 10 years .",
+          "src_word_len": 6,
+          "length_bucket": "<15",
+          "ref": "Thật ra , trong 10 năm .",
+          "bilstm_pred": "Thật ra , trong 10 năm .",
+          "transformer_pred": "Thật ra , trong 10 năm .",
+          "envit5_pred": "Thật ra là 10 năm .",
+          "bilstm_sentence_bleu": 100.00000000000004,
+          "transformer_sentence_bleu": 100.00000000000004,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 720,
+          "src": "Thank you .",
+          "src_word_len": 3,
+          "length_bucket": "<15",
+          "ref": "Cảm ơn .",
+          "bilstm_pred": "Cảm ơn .",
+          "transformer_pred": "Cảm ơn .",
+          "envit5_pred": "Cảm ơn .",
+          "bilstm_sentence_bleu": 100.00000000000004,
+          "transformer_sentence_bleu": 100.00000000000004,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 836,
+          "src": "So what happened ?",
+          "src_word_len": 4,
+          "length_bucket": "<15",
+          "ref": "Vậy điều gì đã xảy ra ?",
+          "bilstm_pred": "Vậy điều gì đã xảy ra ?",
+          "transformer_pred": "Vậy điều gì đã xảy ra ?",
+          "envit5_pred": "Vậy điều gì đã xảy ra ?",
+          "bilstm_sentence_bleu": 100.00000000000004,
+          "transformer_sentence_bleu": 100.00000000000004,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 839,
+          "src": "We are the soil .",
+          "src_word_len": 5,
+          "length_bucket": "<15",
+          "ref": "Chúng ta là đất .",
+          "bilstm_pred": "Chúng ta là đất .",
+          "transformer_pred": "Chúng ta là đất .",
+          "envit5_pred": "Chúng ta là đất .",
+          "bilstm_sentence_bleu": 100.00000000000004,
+          "transformer_sentence_bleu": 100.00000000000004,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 880,
+          "src": "Thank you .",
+          "src_word_len": 3,
+          "length_bucket": "<15",
+          "ref": "Cảm ơn .",
+          "bilstm_pred": "Cảm ơn .",
+          "transformer_pred": "Cảm ơn .",
+          "envit5_pred": "Cảm ơn .",
+          "bilstm_sentence_bleu": 100.00000000000004,
+          "transformer_sentence_bleu": 100.00000000000004,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        }
+      ],
+      "lowest_10": [
+        {
+          "line_id": 387,
+          "src": "\" Kill me now , if you wish , \" he said , \" but I will not ruin my daughter 's future because of your old and backward ideas . \"",
+          "src_word_len": 32,
+          "length_bucket": "25–40",
+          "ref": "Ông ấy trả lời : \" Nếu ngươi muốn thì giết tôi đi , nhưng tôi sẽ không huỷ hoại tương lai của con gái tôi vì những tư tưởng lạc hậu và ngược đời của các người \"",
+          "bilstm_pred": "",
+          "transformer_pred": "\" Giờ thì tôi ước , \" Ông nói , \" nhưng tôi sẽ không phá hỏng tương lai của con gái mình vì ý tưởng cũ của ông già \"",
+          "envit5_pred": "\" Giết tôi ngay bây giờ , nếu ông muốn , \" ông nói , \" nhưng tôi sẽ không huỷ hoại tương lai con gái tôi vì những ý tưởng cũ và lạc hậu của ông . \"",
+          "bilstm_sentence_bleu": 0.0,
+          "transformer_sentence_bleu": 17.279441898178824,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 774,
+          "src": "It 's much better than that .",
+          "src_word_len": 7,
+          "length_bucket": "<15",
+          "ref": "Hơn mức đó nhiều chứ",
+          "bilstm_pred": "Nó tốt hơn thế .",
+          "transformer_pred": "Tốt hơn thế .",
+          "envit5_pred": "Còn tốt hơn thế nhiều .",
+          "bilstm_sentence_bleu": 0.0,
+          "transformer_sentence_bleu": 0.0,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 100,
+          "src": "Samuel is 16 . He 's tall . He 's very handsome .",
+          "src_word_len": 13,
+          "length_bucket": "<15",
+          "ref": "Samuel 16 tuổi . Em cao ráo . Em cũng rất đẹp trai .",
+          "bilstm_pred": "Samuel 16",
+          "transformer_pred": "Samuel là 16 . Nó cao . Nó rất đẹp trai .",
+          "envit5_pred": "Samuel 16 tuổi . Anh ấy cao và rất đẹp trai .",
+          "bilstm_sentence_bleu": 0.24787521766663595,
+          "transformer_sentence_bleu": 21.97920178349194,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 1229,
+          "src": "Terrified of his master , he will not run away , and since he 's been treated with cruelty all his life , he passes that down to the younger slaves that he manages .",
+          "src_word_len": 35,
+          "length_bucket": "25–40",
+          "ref": "Quá sợ người chủ , em không dám chạy trốn , và vì bị đối xử tàn tệ từ nhỏ , em tiếp diễn điều đó xuống những nô lệ nhỏ hơn mà em quản lý .",
+          "bilstm_pred": "Thật ra sự nghiệp của ông ấy , anh ta sẽ không chạy đi , và kể từ anh ta được điều trị với sự tàn nhẫn của mình , anh ấy đã vượt qua những món ăn trẻ em trẻ mà anh ta đã làm .",
+          "transformer_pred": "Tuyệt vời của ông ấy , ông ấy sẽ không trốn chạy , và vì ông ấy đã bị đối xử với tất cả cuộc đời ông ấy , ông ấy vượt qua nô lệ trẻ nhỏ mà ông ấy đã làm .",
+          "envit5_pred": "Sợ hãi chủ của mình , anh ta sẽ không bỏ chạy , và kể từ khi anh ta bị đối xử tàn nhẫn suốt cuộc đời , anh ta truyền lại điều đó cho những nô lệ trẻ hơn mà anh ta quản lý .",
+          "bilstm_sentence_bleu": 2.4821791390540886,
+          "transformer_sentence_bleu": 7.209117403380154,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 12,
+          "src": "A lifeless woman was lying on the ground , while an emaciated child in her arms just stared helplessly at his mother 's face .",
+          "src_word_len": 25,
+          "length_bucket": "25–40",
+          "ref": "Trên nền nhà ga là xác chết của một người đàn bà hai tay vẫn đang ôm một đứa bé hốc hác và đứa bé chỉ biết nhìn chằm chằm vào khuôn mặt của mẹ nó .",
+          "bilstm_pred": "Một người phụ nữ không có người phụ nữ sống trên mặt đất , trong khi một đứa trẻ trẻ em nhỏ trong tay của cô ấy chỉ có những điều vô cảm .",
+          "transformer_pred": "Một người phụ nữ vô danh đang nằm trên mặt đất , trong khi một đứa trẻ bị kìm hãm trong cánh tay chỉ nhìn thấy vô dụng ở mặt của mẹ mình .",
+          "envit5_pred": "Một người phụ nữ không còn sự sống đang nằm trên mặt đất , trong khi một đứa trẻ gầy gò trong vòng tay bà chỉ nhìn chằm chằm vào khuôn mặt của mẹ nó một cách vô vọng .",
+          "bilstm_sentence_bleu": 2.8187318734091034,
+          "transformer_sentence_bleu": 5.680999518138791,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 1174,
+          "src": "There were no breaks for food , no water breaks , and the severe dehydration made urinating pretty much inconsequential .",
+          "src_word_len": 21,
+          "length_bucket": "15–24",
+          "ref": "Không có đồ ăn , giờ nghỉ để ăn uống , do bị mất nước nghiêm trọng nên việc đi tiểu trở nên tầm thường",
+          "bilstm_pred": "Không có bất kỳ việc nào để thực hiện thực phẩm , không có nước , và chất dinh dưỡng nặng nề , và chất dinh dưỡng có thể tăng rất nhiều .",
+          "transformer_pred": "Không có gì để làm thức ăn , không có nước bị vỡ , và chất chống thấm cực kì khó khăn .",
+          "envit5_pred": "Không có thời gian nghỉ cho thức ăn , không có thời gian nghỉ cho nước uống , và tình trạng mất nước nghiêm trọng khiến cho việc đi tiểu không còn quan trọng nữa .",
+          "bilstm_sentence_bleu": 3.072311854373273,
+          "transformer_sentence_bleu": 5.077416728542048,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 31,
+          "src": "I was so scared , I thought my heart was going to explode .",
+          "src_word_len": 14,
+          "length_bucket": "<15",
+          "ref": "Tôi đã vô cùng sợ hãi , và có cảm giác như tim mình sắp nổ tung .",
+          "bilstm_pred": "Tôi lo sợ , tôi nghĩ tim tôi sẽ bùng nổ .",
+          "transformer_pred": "Tôi rất sợ , tôi nghĩ trái tim của mình sẽ nổ tung .",
+          "envit5_pred": "Tôi đã rất sợ , tôi đã nghĩ tim mình sắp nổ tung .",
+          "bilstm_sentence_bleu": 3.2147075336182143,
+          "transformer_sentence_bleu": 10.151425442153798,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 187,
+          "src": "The man who I loved more than anybody on Earth held a gun to my head and threatened to kill me more times than I can even remember .",
+          "src_word_len": 29,
+          "length_bucket": "25–40",
+          "ref": "Người đàn ông tôi đã yêu hơn tất cả mọi người chỉa súng vào đầu và doạ giết chết tôi biết bao lần mà tôi không còn nhớ được hết .",
+          "bilstm_pred": "Người tôi yêu thích nhiều hơn bất cứ ai trên trái đất có một khẩu súng cho tôi và bị đe doạ để giết tôi nhiều lần so với tôi thậm chí còn nhớ .",
+          "transformer_pred": "Người mà tôi yêu thích nhiều hơn bất cứ ai trên Trái đất giữ súng đạn cho tôi và đe doạ giết tôi nhiều lần hơn tôi thậm chí còn nhớ .",
+          "envit5_pred": "Người đàn ông mà tôi yêu thương hơn bất cứ ai trên trái đất này đã chĩa súng vào đầu tôi và đe doạ sẽ giết tôi nhiều lần đến nỗi tôi không thể nhớ nổi .",
+          "bilstm_sentence_bleu": 3.435237692034027,
+          "transformer_sentence_bleu": 5.052692872671266,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 172,
+          "src": "And now you 're of course curious if it also worked .",
+          "src_word_len": 12,
+          "length_bucket": "<15",
+          "ref": "Bây giờ chắc các bạn đang thắc mắc liệu nó có hiệu quả hay không .",
+          "bilstm_pred": "Và bây giờ bạn rất tò mò nếu nó cũng hoạt động .",
+          "transformer_pred": "Và bây giờ bạn cũng rất tò mò nếu nó còn hoạt động .",
+          "envit5_pred": "Và bây giờ bạn tò mò liệu nó có hiệu quả không .",
+          "bilstm_sentence_bleu": 3.468317761317914,
+          "transformer_sentence_bleu": 3.4815016528590457,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 1187,
+          "src": "It 's difficult to witness something so overwhelming .",
+          "src_word_len": 9,
+          "length_bucket": "<15",
+          "ref": "Chứng kiến những chuyện quá sức như thế thật nặng nề .",
+          "bilstm_pred": "Rất khó để chứng kiến một điều gì đó rất khó khăn .",
+          "transformer_pred": "Thật khó để chứng kiến một điều gì đó quá tải .",
+          "envit5_pred": "Thật khó để chứng kiến một điều quá sức chịu đựng .",
+          "bilstm_sentence_bleu": 3.673526562988939,
+          "transformer_sentence_bleu": 4.456882760699064,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        }
+      ]
+    },
+    "transformer": {
+      "highest_10": [
+        {
+          "line_id": 354,
+          "src": "We always wondered what they knew about us .",
+          "src_word_len": 9,
+          "length_bucket": "<15",
+          "ref": "Chúng tôi luôn tự hỏi họ biết gì về chúng tôi .",
+          "bilstm_pred": "Chúng tôi luôn tự hỏi những gì họ biết về mình .",
+          "transformer_pred": "Chúng tôi luôn tự hỏi họ biết gì về chúng tôi .",
+          "envit5_pred": "Chúng tôi luôn tự hỏi họ biết gì về chúng tôi .",
+          "bilstm_sentence_bleu": 39.86357128268014,
+          "transformer_sentence_bleu": 100.00000000000004,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 489,
+          "src": "Thank you .",
+          "src_word_len": 3,
+          "length_bucket": "<15",
+          "ref": "Cảm ơn .",
+          "bilstm_pred": "Cảm ơn .",
+          "transformer_pred": "Cảm ơn .",
+          "envit5_pred": "Cảm ơn .",
+          "bilstm_sentence_bleu": 100.00000000000004,
+          "transformer_sentence_bleu": 100.00000000000004,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 514,
+          "src": "I 'm always the one taking the picture .",
+          "src_word_len": 9,
+          "length_bucket": "<15",
+          "ref": "Tôi luôn là người chụp ảnh .",
+          "bilstm_pred": "Tôi luôn luôn chụp ảnh .",
+          "transformer_pred": "Tôi luôn là người chụp ảnh .",
+          "envit5_pred": "Tôi luôn là người chụp ảnh .",
+          "bilstm_sentence_bleu": 32.159351091190125,
+          "transformer_sentence_bleu": 100.00000000000004,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 516,
+          "src": "Thank you .",
+          "src_word_len": 3,
+          "length_bucket": "<15",
+          "ref": "Cảm ơn .",
+          "bilstm_pred": "Cảm ơn .",
+          "transformer_pred": "Cảm ơn .",
+          "envit5_pred": "Cảm ơn .",
+          "bilstm_sentence_bleu": 100.00000000000004,
+          "transformer_sentence_bleu": 100.00000000000004,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 602,
+          "src": "Actually , for 10 years .",
+          "src_word_len": 6,
+          "length_bucket": "<15",
+          "ref": "Thật ra , trong 10 năm .",
+          "bilstm_pred": "Thật ra , trong 10 năm .",
+          "transformer_pred": "Thật ra , trong 10 năm .",
+          "envit5_pred": "Thật ra là 10 năm .",
+          "bilstm_sentence_bleu": 100.00000000000004,
+          "transformer_sentence_bleu": 100.00000000000004,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 704,
+          "src": "\" Before I die , I want to plant a tree . \"",
+          "src_word_len": 13,
+          "length_bucket": "<15",
+          "ref": "\" Trước khi tôi chết , tôi muốn trồng một cái cây . \"",
+          "bilstm_pred": "\" Trước khi tôi chết , tôi muốn trồng một cây . \"",
+          "transformer_pred": "\" Trước khi tôi chết , tôi muốn trồng một cái cây . \"",
+          "envit5_pred": "\" Trước khi tôi chết , tôi muốn trồng một cái cây . \"",
+          "bilstm_sentence_bleu": 78.81929718099911,
+          "transformer_sentence_bleu": 100.00000000000004,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 720,
+          "src": "Thank you .",
+          "src_word_len": 3,
+          "length_bucket": "<15",
+          "ref": "Cảm ơn .",
+          "bilstm_pred": "Cảm ơn .",
+          "transformer_pred": "Cảm ơn .",
+          "envit5_pred": "Cảm ơn .",
+          "bilstm_sentence_bleu": 100.00000000000004,
+          "transformer_sentence_bleu": 100.00000000000004,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 830,
+          "src": "See , I 'm an artist .",
+          "src_word_len": 7,
+          "length_bucket": "<15",
+          "ref": "Tôi là một nghệ sĩ .",
+          "bilstm_pred": "Thấy đấy , tôi là một nghệ sĩ .",
+          "transformer_pred": "Tôi là một nghệ sĩ .",
+          "envit5_pred": "Tôi là một nghệ sĩ .",
+          "bilstm_sentence_bleu": 44.63236137853328,
+          "transformer_sentence_bleu": 100.00000000000004,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 836,
+          "src": "So what happened ?",
+          "src_word_len": 4,
+          "length_bucket": "<15",
+          "ref": "Vậy điều gì đã xảy ra ?",
+          "bilstm_pred": "Vậy điều gì đã xảy ra ?",
+          "transformer_pred": "Vậy điều gì đã xảy ra ?",
+          "envit5_pred": "Vậy điều gì đã xảy ra ?",
+          "bilstm_sentence_bleu": 100.00000000000004,
+          "transformer_sentence_bleu": 100.00000000000004,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 839,
+          "src": "We are the soil .",
+          "src_word_len": 5,
+          "length_bucket": "<15",
+          "ref": "Chúng ta là đất .",
+          "bilstm_pred": "Chúng ta là đất .",
+          "transformer_pred": "Chúng ta là đất .",
+          "envit5_pred": "Chúng ta là đất .",
+          "bilstm_sentence_bleu": 100.00000000000004,
+          "transformer_sentence_bleu": 100.00000000000004,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        }
+      ],
+      "lowest_10": [
+        {
+          "line_id": 774,
+          "src": "It 's much better than that .",
+          "src_word_len": 7,
+          "length_bucket": "<15",
+          "ref": "Hơn mức đó nhiều chứ",
+          "bilstm_pred": "Nó tốt hơn thế .",
+          "transformer_pred": "Tốt hơn thế .",
+          "envit5_pred": "Còn tốt hơn thế nhiều .",
+          "bilstm_sentence_bleu": 0.0,
+          "transformer_sentence_bleu": 0.0,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 148,
+          "src": "Here you see actually how the damage appears in this material .",
+          "src_word_len": 12,
+          "length_bucket": "<15",
+          "ref": "Thật sự như bạn thấy ở đây vật liệu này có dấu hiệu bị hư hại ra sao .",
+          "bilstm_pred": "Ở đây bạn có thể thấy sự tổn hại trong vật liệu này .",
+          "transformer_pred": "Đây là hình ảnh của nó .",
+          "envit5_pred": "Ở đây bạn thấy thiệt hại xuất hiện như thế nào trong vật liệu này .",
+          "bilstm_sentence_bleu": 9.993865449244618,
+          "transformer_sentence_bleu": 1.18271569172795,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 479,
+          "src": "And in the aftermath , also not the fall of the Iron Curtain .",
+          "src_word_len": 14,
+          "length_bucket": "<15",
+          "ref": "Và nếu như vậy , thì có lẽ sự sụp đổ của Bức màn sắt trong Chiến tranh lạnh cũng sẽ không tồn tại .",
+          "bilstm_pred": "Và hậu quả sau đó , cũng không phải là sự sụp đổ của đường sắt .",
+          "transformer_pred": "Và trong hậu quả , không phải là nỗi buồn của viên sắt .",
+          "envit5_pred": "Và sau đó , cũng không phải là sự sụp đổ của Bức màn sắt .",
+          "bilstm_sentence_bleu": 11.245192365192029,
+          "transformer_sentence_bleu": 2.1054106142889264,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 46,
+          "src": "Settling down in South Korea was a lot more challenging than I had expected .",
+          "src_word_len": 15,
+          "length_bucket": "15–24",
+          "ref": "Việc ổn định cuộc sống ở đây khó khăn hơn nhiều so với tôi tưởng tượng .",
+          "bilstm_pred": "Bảo vệ ở Hàn Quốc là những thách thức khó khăn hơn nhiều so với tôi .",
+          "transformer_pred": "Đi xuống ở Hàn Quốc là một thách thức hơn tôi mong đợi .",
+          "envit5_pred": "Việc định cư ở Hàn Quốc có nhiều thử thách hơn tôi tưởng .",
+          "bilstm_sentence_bleu": 37.08163623065083,
+          "transformer_sentence_bleu": 3.241496606455093,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 172,
+          "src": "And now you 're of course curious if it also worked .",
+          "src_word_len": 12,
+          "length_bucket": "<15",
+          "ref": "Bây giờ chắc các bạn đang thắc mắc liệu nó có hiệu quả hay không .",
+          "bilstm_pred": "Và bây giờ bạn rất tò mò nếu nó cũng hoạt động .",
+          "transformer_pred": "Và bây giờ bạn cũng rất tò mò nếu nó còn hoạt động .",
+          "envit5_pred": "Và bây giờ bạn tò mò liệu nó có hiệu quả không .",
+          "bilstm_sentence_bleu": 3.468317761317914,
+          "transformer_sentence_bleu": 3.4815016528590457,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 282,
+          "src": "Recast survivors as wonderful , lovable people with full futures .",
+          "src_word_len": 11,
+          "length_bucket": "<15",
+          "ref": "Viết lại cuộc đời họ như nhưng người hạnh phúc , đáng yêu với tương lai rộng mở .",
+          "bilstm_pred": "Những người sống sót như những con người tuyệt vời , khả năng sống với sự tương lai .",
+          "transformer_pred": "Những người ủng hộ những người sống trong những người tuyệt vời , có thể giúp những người có thể sống trong tương lai hoàn toàn .",
+          "envit5_pred": "Biến những người sống sót thành những con người tuyệt vời , đáng yêu với tương lai đầy hứa hẹn .",
+          "bilstm_sentence_bleu": 5.538003944406129,
+          "transformer_sentence_bleu": 3.4901807086831904,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 446,
+          "src": "And on the C.D. , this was on .",
+          "src_word_len": 9,
+          "length_bucket": "<15",
+          "ref": "Và trên chiếc đĩa CD , cái tôi cần đã được ghi trên đó .",
+          "bilstm_pred": "Và trên tổng thống , điều này diễn ra .",
+          "transformer_pred": "Và ở C , điều này đã xảy ra .",
+          "envit5_pred": "Và trên đĩa CD , cái này đã được bật lên .",
+          "bilstm_sentence_bleu": 6.053236275429152,
+          "transformer_sentence_bleu": 3.59927582376646,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 145,
+          "src": "Sometimes you can create potholes with that .",
+          "src_word_len": 8,
+          "length_bucket": "<15",
+          "ref": "Đôi khi chúng tạo nên các ổ gà .",
+          "bilstm_pred": "Đôi khi bạn có thể tạo ra những con tàu đó .",
+          "transformer_pred": "Thỉnh thoảng bạn có thể tạo ra một con bướm với nó .",
+          "envit5_pred": "Đôi khi bạn có thể tạo ra những cái ổ gà với nó .",
+          "bilstm_sentence_bleu": 8.054496384843702,
+          "transformer_sentence_bleu": 3.673526562988939,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 959,
+          "src": "When the tomatoes were nice and ripe and red , overnight , some 200 hippos came out from the river and they ate everything .",
+          "src_word_len": 25,
+          "length_bucket": "25–40",
+          "ref": "Khi mà những quả cà chua bắt đầu đạt , chín , và có màu đỏ , chỉ qua một đêm , chừng khoảng 200 con hà mã từ dưới sông trồi lên và ngốn sạch tất cả .",
+          "bilstm_pred": "Khi bò cà chua rất đẹp và đỏ và đỏ , mỗi đêm , một vài nhà thờ đã ra khỏi sông và chúng ăn tất cả .",
+          "transformer_pred": "Khi cà chua ngon lành và đỏ , một đêm nọ , 200 cục lập ra từ sông và họ ăn hết mọi thứ .",
+          "envit5_pred": "Khi những quả cà chua đã chín và đỏ , qua một đêm , khoảng 200 con hà mã đã ra khỏi dòng sông và chúng ăn tất cả .",
+          "bilstm_sentence_bleu": 6.202153830471835,
+          "transformer_sentence_bleu": 3.6834898220333274,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        },
+        {
+          "line_id": 941,
+          "src": "In the trenches . Richard Turere , you are something else .",
+          "src_word_len": 12,
+          "length_bucket": "<15",
+          "ref": "Richard Turere , cháu thật khác biệt .",
+          "bilstm_pred": "Ở đây . Richard Wilk , bạn là một thứ khác .",
+          "transformer_pred": "Trong những khó khăn . Richard An ninh , bạn là một thứ khác .",
+          "envit5_pred": "Trong chiến hào , Richard Turere , bạn là một cái gì khác .",
+          "bilstm_sentence_bleu": 4.789232204309912,
+          "transformer_sentence_bleu": 3.716499092256818,
+          "error_labels": {
+            "clause_omission": false,
+            "word_repetition": false,
+            "wrong_context": false,
+            "rare_or_proper_noun": false
+          },
+          "annotator_notes": ""
+        }
+      ]
+    }
+  }
+}

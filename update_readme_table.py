@@ -13,7 +13,7 @@ import argparse
 import json
 from pathlib import Path
 
-from analyze_results import LABEL_MAP, load_all_metrics
+from analyze_results import LABEL_MAP, _filter_superseded, load_all_metrics
 from configs import NMTConfig
 
 START = "<!-- RESULTS_TABLE_START -->"
@@ -82,12 +82,15 @@ def build_table(results: dict, bold_best: bool = True) -> str:
 
 
 def build_ablation_table(results: dict) -> str:
-    """Bảng ablation nhỏ: TF 1.0 vs 0.5, LS 0.1 vs 0.0, Bahdanau vs Luong."""
+    """Bảng ablation tổng hợp: Attention, TF, LS, PosEnc, Depth, EnViT5."""
     pairs = [
-        ("Attention", "seq2seq_lstm_bahdanau_bpe", "Bahdanau", "seq2seq_lstm_luong_bpe", "Luong"),
-        ("Teacher forcing", "seq2seq_lstm_bahdanau_bpe", "1.0", "seq2seq_lstm_bahdanau_bpe_tf05", "0.5"),
-        ("Label smoothing", "transformer_bpe", "0.1", "transformer_bpe_ls0", "0.0"),
-        ("EnViT5", "pretrained_envit5_zeroshot", "Zero-shot", "pretrained_envit5", "Fine-tuned"),
+        ("Attention (BiLSTM)", "seq2seq_lstm_bahdanau_bpe", "Bahdanau", "seq2seq_lstm_luong_bpe", "Luong"),
+        ("Teacher forcing (BiLSTM)", "seq2seq_lstm_bahdanau_bpe", "1.0", "seq2seq_lstm_bahdanau_bpe_tf05", "0.5"),
+        ("Label smoothing (Transformer)", "transformer_bpe_20ep", "0.1", "transformer_bpe_ls0", "0.0"),
+        ("Positional Encoding (Transformer)", "transformer_bpe_20ep", "With PosEnc", "transformer_bpe_nopos", "No PosEnc"),
+        ("Depth L=3 vs L=2 (Transformer)", "transformer_bpe_20ep", "L=3", "transformer_bpe_L2", "L=2"),
+        ("Depth L=3 vs L=4 (Transformer)", "transformer_bpe_20ep", "L=3", "transformer_bpe_L4", "L=4"),
+        ("EnViT5 Fine-tuning", "pretrained_envit5_zeroshot", "Zero-shot", "pretrained_envit5", "Fine-tuned"),
     ]
     lines = [
         "| Ablation | Cấu hình A | BLEU (Beam) A | Cấu hình B | BLEU (Beam) B | Δ (B − A) |",
@@ -108,7 +111,7 @@ def main():
 
     cfg = NMTConfig()
     out_dir = cfg.root_dir / "outputs"
-    results = load_all_metrics(out_dir)
+    results = _filter_superseded(load_all_metrics(out_dir))
     if not results:
         print(f"Không tìm thấy outputs/metrics_*.json trong {out_dir}")
         return
