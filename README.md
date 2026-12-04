@@ -16,34 +16,27 @@ End-to-end PyTorch implementation and comparative study of **Seq2Seq BiLSTM with
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | BiLSTM + Bahdanau (BPE) | BPE | 18.7M | 2h10m | 2.6929 | 14.77 | 25.51 | 26.40 |
 | BiLSTM + Luong (BPE) | BPE | 18.7M | 2h52m | 2.5657 | 13.01 | 25.93 | 26.50 |
-| Transformer (Word) | Word-level | -- | -- | 2.1603 | 8.67 | 27.65 | 28.43 |
-| Transformer (BPE) | BPE | -- | -- | 2.2288 | 9.29 | 27.52 | 28.63 |
-| Transformer (SentencePiece) | SentencePiece | -- | -- | 1.9120 | 6.77 | 27.44 | 28.30 |
 | BiLSTM + Bahdanau (BPE, TF=0.5) | BPE | 18.7M | 7h01m | 2.9346 | 18.81 | 23.67 | 24.87 |
+| Transformer (Word, 20ep) | Word-level | 17.8M | -- | 2.1687 | 8.75 | 27.42 | 28.06 |
+| Transformer (BPE, 20ep) | BPE | 17.8M | -- | 2.2201 | 9.21 | 27.62 | 28.20 |
+| Transformer (SentencePiece, 20ep) | SentencePiece | 17.8M | -- | 1.9036 | 6.71 | 28.21 | 28.43 |
+| Transformer (BPE, L=2) | BPE | 16.0M | 54m47s | 2.2782 | 9.76 | 27.82 | 27.95 |
+| Transformer (BPE, L=4) | BPE | 19.7M | 1h21m | 2.2039 | 9.06 | 28.43 | 28.55 |
+| Transformer (BPE, No PosEnc) | BPE | 17.8M | 1h08m | 2.9631 | 19.36 | 14.42 | 15.00 |
 | Transformer (BPE, LS=0.0) | BPE | 17.8M | 1h43m | 2.2407 | 9.40 | 27.30 | 27.73 |
 | EnViT5 (Zero-shot) | SentencePiece | 275.1M | -- | 1.4143 | 4.11 | 37.37 | 38.35 |
 | EnViT5 (Fine-tuned) | SentencePiece | 275.1M | 57m01s | 1.0033 | 2.73 | 39.31 | **39.61** |
-
-_Params = số tham số trainable. Train time = tổng thời gian huấn luyện (không gồm đánh giá test). `--` = không có dữ liệu (vd. EnViT5 zero-shot không train)._
-
-**Ablation (BLEU beam trên tst2013):**
-
-| Ablation | Cấu hình A | BLEU (Beam) A | Cấu hình B | BLEU (Beam) B | Δ (B − A) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| Attention | Bahdanau | 26.40 | Luong | 26.50 | +0.10 |
-| Teacher forcing | 1.0 | 26.40 | 0.5 | 24.87 | -1.53 |
-| Label smoothing | 0.1 | 28.63 | 0.0 | 27.73 | -0.90 |
-| EnViT5 | Zero-shot | 38.35 | Fine-tuned | 39.61 | +1.26 |
 <!-- RESULTS_TABLE_END -->
 
 **Lưu ý khi đọc bảng ablation:**
-- Bahdanau (TF=1.0) được train với `--lr 5e-4`, vì ở `lr = 1e-3` (mặc định) huấn luyện bị kẹt (val BLEU 0.00 sau 20 epoch, tái lập được với seed 42). Luong và Bahdanau TF=0.5 dùng `lr = 1e-3`, nên hai hàng *Attention* và *Teacher forcing* còn chịu ảnh hưởng của learning rate, chưa phải so sánh chặt chẽ.
-- Hàng *Label smoothing* so sánh với `transformer_bpe` (LS=0.1) hiện là kết quả cũ train 15 epoch, trong khi LS=0.0 train 20 epoch. Chưa so sánh công bằng cho đến khi có bản 20 epoch.
-- Mỗi cấu hình chỉ chạy một lần (seed 42), chênh lệch dưới 1 BLEU chưa chắc có ý nghĩa.
+- Bahdanau (TF=1.0) được train với `--lr 5e-4`, vì ở `lr = 1e-3` (mặc định) huấn luyện bị kẹt (val BLEU 0.00 sau 20 epoch, tái lập được với seed 42). Luong và Bahdanau TF=0.5 dùng `lr = 1e-3`.
+- Ba cấu hình Transformer Tokenizer (`word_20ep`, `bpe_20ep`, `sentencepiece_20ep`) được chuẩn hóa cùng 20 epochs, batch size 128, seed 42.
+- Mỗi cấu hình chỉ chạy một lần (seed 42), chênh lệch dưới 1 BLEU chưa chắc có ý nghĩa thống kê.
 
-### Training Dynamics & BLEU Comparison
+### Training Dynamics, BLEU Comparison & Length Ablation
 ![Learning Curves](outputs/fig_learning_curves.png)
 ![BLEU Comparison](outputs/fig_bleu_comparison.png)
+![Length Ablation](outputs/fig_ablation_length_bleu.png)
 
 ## Pretrained Checkpoints
 

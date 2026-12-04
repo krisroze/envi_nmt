@@ -1,0 +1,72 @@
+% =========================================================================
+% Đề xuất Bài tập lớn môn Học sâu — Đề tài 8 (Tối đa 2 trang, Format ACL)
+% Hướng dẫn biên dịch trên Overleaf:
+%   1. Tải template ACL chính thức (acl.sty, acl_natbib.bst) từ acl-org/acl-style-files
+%   2. Chọn Compiler: XeLaTeX hoặc LuaLaTeX trong Menu Overleaf
+% =========================================================================
+\documentclass[11pt,a4paper]{article}
+\usepackage[final]{acl}
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{vietnamese}
+\setotherlanguage{english}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\title{Dịch máy Anh--Việt: So sánh Seq2Seq Attention và Transformer tự cài đặt trên tập dữ liệu IWSLT'15}
+
+\author{
+  Nguyễn Văn A (MSSV: XXXXXXXX) \quad
+  Trần Thị B (MSSV: XXXXXXXX) \quad
+  Lê Văn C (MSSV: XXXXXXXX) \\
+  Khoa Công nghệ Thông tin --- Nhóm XX, Đề tài 8 \\
+  \texttt{github.com/krisroze/envi\_nmt}
+}
+
+\begin{document}
+\maketitle
+
+\section{Phát biểu bài toán}
+Dịch máy nơ-ron (Neural Machine Translation --- NMT) mô hình hóa trực tiếp phân phối xác suất có điều kiện $P(Y \mid X)$ giữa câu nguồn tiếng Anh $X = (x_1, \dots, x_S)$ và câu đích tiếng Việt $Y = (y_1, \dots, y_T)$. Cặp ngôn ngữ Anh--Việt đặt ra nhiều thách thức đặc thù như sự khác biệt trật tự cú pháp (tính từ--danh từ trong tiếng Anh đảo thành danh từ--tính từ trong tiếng Việt), hệ thống thanh điệu tiếng Việt (cần chuẩn hóa Unicode NFC) và bài toán từ hiếm (OOV).
+
+\begin{itemize}
+  \item \textbf{Đầu vào:} Một câu tiếng Anh thô $X$.
+  \item \textbf{Đầu ra:} Câu dịch tiếng Việt $\hat{Y}$ kèm ma trận trọng số chú ý (attention map) hai chiều giữa các token nguồn và đích để phân tích gióng hàng (alignment).
+\end{itemize}
+
+\section{Dữ liệu và tiền xử lý}
+Nhóm sử dụng bộ dữ liệu chuẩn \textbf{IWSLT'15 English--Vietnamese} \citep{luong2015stanford} trích từ các bài diễn thuyết TED Talks gồm khoảng 133 nghìn cặp câu huấn luyện (\texttt{train}), tập kiểm định \texttt{tst2012} ($\approx 1{,}553$ cặp) và tập kiểm thử chính thức \texttt{tst2013} ($\approx 1{,}268$ cặp). Quy trình tiền xử lý gồm: giải mã thực thể HTML (\texttt{\&apos;}, \texttt{\&quot;}), chuẩn hóa Unicode về dạng dựng sẵn \textbf{NFC} nhằm bảo toàn dấu thanh tiếng Việt, lọc câu rỗng hoặc vượt quá 100 từ ở tập huấn luyện (giữ nguyên 100\% câu ở \texttt{tst2012}/\texttt{tst2013} để đánh giá chuẩn).
+
+\section{Phương pháp và Baseline dự kiến}
+Toàn bộ các mô hình cốt lõi được cài đặt từ đầu bằng PyTorch trên cùng một giao diện thống nhất (\texttt{BaseNMTModel}) nhằm đảm bảo so sánh công bằng:
+\begin{enumerate}
+  \item \textbf{Baseline (Seq2Seq BiLSTM + Attention):} Bộ mã hóa BiLSTM nhiều tầng kết hợp \texttt{pack\_padded\_sequence} và bộ giải mã LSTM một chiều hỗ trợ cả hai cơ chế chú ý cộng \citet{bahdanau2015neural} và nhân \citet{luong2015effective}.
+  \item \textbf{Phương pháp chính (Transformer từ đầu):} Cài đặt đầy đủ kiến trúc \citet{vaswani2017attention} không dùng \texttt{nn.Transformer}, gồm \texttt{PositionalEncoding}, \texttt{ScaledDotProductAttention}, \texttt{MultiHeadAttention} (8 đầu), Pre-LayerNorm \citep{xiong2020layer} và bộ lập lịch Noam.
+  \item \textbf{Phần mở rộng:} (i) So sánh 3 chiến lược tách từ: mức từ (Word-level), BPE \citep{sennrich2016neural} và SentencePiece Unigram \citep{kudo2018sentencepiece}; (ii) So sánh giải mã Greedy và Beam Search ($K \in \{2, 4, 8\}$) có điều chuẩn độ dài \citep{wu2016google}; (iii) Tinh chỉnh mô hình tiền huấn luyện \textbf{EnViT5} \citep{nguyen2022envit5} làm mốc tham chiếu trần (upper bound).
+\end{enumerate}
+
+\section{Cách đánh giá và theo dõi thí nghiệm}
+Các mô hình được đánh giá trên tập \texttt{tst2013} bằng \textbf{Perplexity (PPL)} (tính từ cross-entropy không làm mịn nhãn) và \textbf{corpus-level BLEU} chuẩn hóa bằng \texttt{sacrebleu} \citep{post2018call}, bổ sung phân tích lỗi theo độ dài câu nguồn và trực quan hóa attention map. Toàn bộ quá trình huấn luyện được ghi nhận trực tuyến qua Weights \& Biases / TensorBoard và chia sẻ với giảng viên.
+
+\section{Phân công công việc}
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{p{1.6cm}p{5.4cm}}
+\toprule
+\textbf{Thành viên} & \textbf{Phạm vi phụ trách chính} \\
+\midrule
+Thành viên 1 & Tiền xử lý, 3 loại tokenizer, Beam/Greedy eval, phân tích lỗi định lượng \& BLEU theo độ dài câu. \\
+Thành viên 2 & Seq2Seq BiLSTM (Bahdanau/Luong), fine-tune EnViT5 (Zero-shot vs Fine-tuned), logging W\&B/TB. \\
+Thành viên 3 & Cài đặt Transformer từ đầu, ablation kiến trúc, trực quan hóa Multi-Head Attention, demo \& LaTeX ACL. \\
+\bottomrule
+\end{tabular}
+\caption{Phân công dự kiến cho nhóm 3 thành viên (tỉ lệ đóng góp đều 33.3\% mỗi người).}
+\label{tab:proposal_plan}
+\end{table}
+
+\bibliography{references}
+\bibliographystyle{acl_natbib}
+\end{document}
