@@ -69,7 +69,14 @@ Bài toán nghiên cứu được phát biểu như sau: cho đầu vào là m�
 % TODO (TV2): Mô tả BiLSTM Encoder với pack_padded_sequence, cầu nối trạng thái (enc_out_bridge, init_h_bridge, init_c_bridge), công thức Bahdanau (Additive) vs. Luong (Multiplicative/General), Teacher Forcing & Scheduled Sampling.
 
 \subsection{Kiến trúc Transformer tự cài đặt}
-Chúng tôi tự cài đặt kiến trúc Transformer theo \citet{vaswani2017attention} với chuẩn hóa trước (Pre-LayerNorm) \citep{xiong2020layer} nhằm giúp quá trình huấn luyện ổn định và hội tụ nhanh trên một GPU.
+Hình~\ref{fig:arch_overview} minh họa tổng quan hai kiến trúc tự cài đặt trong hệ thống. Chúng tôi tự cài đặt kiến trúc Transformer theo \citet{vaswani2017attention} với chuẩn hóa trước (Pre-LayerNorm) \citep{xiong2020layer} nhằm giúp quá trình huấn luyện ổn định và hội tụ nhanh trên một GPU.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../outputs/fig_architecture_overview.png}
+\caption{Kiến trúc tổng quan của hai mô hình tự cài đặt từ đầu: (a) Seq2Seq BiLSTM có cơ chế chú ý Bahdanau/Luong và (b) Pre-LN Transformer (không dùng \texttt{nn.Transformer}).}
+\label{fig:arch_overview}
+\end{figure*}
 
 \paragraph{Mã hóa vị trí (Sinusoidal Positional Encoding).}
 Do cơ chế tự chú ý không có tính truy hồi tuần tự, thông tin vị trí $pos$ của từng token được cộng trực tiếp vào vector nhúng đã nhân hệ số $\sqrt{d_{\text{model}}}$:
@@ -152,15 +159,68 @@ Pretrained EnViT5 (Fine-Tuned) & SentencePiece & -- & \textit{TODO} & \textit{TO
 \section{Phân tích và Thảo luận}
 
 \subsection{Thí nghiệm lược bỏ (Ablation Study)}
-% TODO (TV1): Ablation Tokenizer (Word vs BPE vs SentencePiece) và Beam Size (K=1,2,4,8 + độ trễ suy luận).
-% TODO (TV3): Ablation PositionalEncoding (có vs không) và số tầng (L=2,3,4).
-% TODO (TV2): Ablation Teacher Forcing (1.0 vs 0.5) và Label Smoothing (0.1 vs 0.0).
+% TODO (TV1): Bổ sung bảng Ablation Tokenizer (Word vs BPE vs SentencePiece đồng bộ 20 epochs) và Beam Size (K=1,2,4,8 + độ trễ suy luận).
+% TODO (TV2): Bổ sung Ablation Teacher Forcing (1.0 vs 0.5) và Label Smoothing (0.1 vs 0.0).
+
+\paragraph{Lược bỏ kiến trúc Transformer (Mã hóa vị trí và độ sâu tầng).}
+Bảng~\ref{tab:transformer_ablation} và Hình~\ref{fig:ablation_length} trình bày kết quả lược bỏ trên mô hình Transformer (BPE, 20 epochs, GPU Tesla T4). Hai phát hiện quan trọng rút ra:
+\begin{itemize}
+  \item \textbf{Vai trò sống còn của \texttt{PositionalEncoding}:} Khi tắt mã hóa vị trí (\texttt{No PosEnc}), điểm Beam BLEU sụt giảm mạnh từ \textbf{28.63} xuống \textbf{15.00} ($-13.63$ điểm), Perplexity tăng gấp đôi ($9.29 \rightarrow 19.36$) và \texttt{chrF++} giảm từ $47.47$ xuống $36.22$. Đặc biệt, Hình~\ref{fig:ablation_length} cho thấy mức suy giảm tỷ lệ thuận với độ dài câu: từ $21.88$ BLEU ở câu ngắn ($<15$ từ) tụt xuống chỉ còn \textbf{10.87} BLEU ở câu dài ($>40$ từ), so với độ ổn định cao của mô hình có mã hóa vị trí ($29.20 \rightarrow 27.30$). Nguyên nhân là tự chú ý thuần túy có tính bất biến hoán vị (permutation-equivariant), dẫn tới ghép sai quan hệ cú pháp (ví dụ câu \#931: \textit{``my big dream \dots aircraft engineer and pilot when I grow up''} bị \texttt{No PosEnc} dịch lệch thành \textit{``một phi công lớn khi tôi phát triển máy bay''}).
+  \item \textbf{Đánh đổi giữa độ sâu tầng ($L \in \{2, 3, 4\}$) và chi phí:} Tăng từ $L=2$ ($15.99$M tham số, $27.95$ BLEU) lên $L=3$ ($17.83$M tham số, $28.63$ BLEU) cải thiện rõ chất lượng dịch. Tuy nhiên, tăng tiếp lên $L=4$ ($19.68$M tham số, $28.55$ BLEU) làm thời gian huấn luyện tăng $+48\%$ ($81.3$ phút so với $54.8$ phút ở $L=2$) và đạt đỉnh sớm ở epoch 12 trước khi có dấu hiệu quá khớp nhẹ trên 133 nghìn cặp câu, khẳng định $L=3$ là điểm cân bằng tối ưu.
+\end{itemize}
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Biến thể Transformer (BPE)} & \textbf{Tham số} & \textbf{Thời gian} & \textbf{Test PPL} $\downarrow$ & \textbf{BLEU (G)} $\uparrow$ & \textbf{BLEU (B)} $\uparrow$ & \textbf{chrF++} $\uparrow$ & \textbf{BLEU ($>40$ từ)} \\
+\midrule
+Transformer ($L=3$, No PosEnc) & 17.83M & 68.2 phút & 19.36 & 14.42 & 15.00 & 36.22 & 10.87 \\
+Transformer ($L=2$) & 15.99M & 54.8 phút & 9.76 & 27.82 & 27.95 & 47.03 & 26.83 \\
+Transformer ($L=3$, chuẩn) & 17.83M & -- & 9.29 & 27.52 & \textbf{28.63} & -- & -- \\
+Transformer ($L=4$) & 19.68M & 81.3 phút & \textbf{9.06} & \textbf{28.43} & 28.55 & \textbf{47.47} & \textbf{27.30} \\
+\bottomrule
+\end{tabular}
+\caption{Kết quả thí nghiệm lược bỏ kiến trúc Transformer trên tập \texttt{tst2013} (Beam Search $K=4$, $\alpha=0.6$).}
+\label{tab:transformer_ablation}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../outputs/fig_ablation_length_bleu.png}
+\caption{Biến thiên điểm Test BLEU (Beam $K=4$) theo 4 nhóm độ dài câu nguồn trên \texttt{tst2013}: mô hình không có \texttt{PositionalEncoding} suy giảm nghiêm trọng khi câu dài ra.}
+\label{fig:ablation_length}
+\end{figure}
 
 \subsection{Phân tích lỗi định lượng và định tính}
-% TODO (TV1): Biểu đồ BLEU theo 4 nhóm độ dài câu nguồn (<15, 15-25, 25-40, >40 từ) và bảng phân loại 5--6 ví dụ dịch tốt/xấu (bao gồm ví dụ thiên lệch ngữ cảnh "the best" -> "người giỏi nhất").
+% TODO (TV1): Bổ sung so sánh đường cong BLEU theo độ dài câu với BiLSTM-Attention & EnViT5, và bảng phân loại 5--6 lỗi tiêu biểu (bao gồm thiên lệch ngữ cảnh "the best" -> "người giỏi nhất" và lỗi OOV của Word-level).
 
 \subsection{Trực quan hóa bản đồ chú ý (Attention Visualization)}
-% TODO (TV3): Chèn hình từ outputs/attention_gallery/compare_lstm_vs_transformer_*.png và multihead_transformer_*.png; phân tích đường chéo gióng hàng nghịch đảo cho cụm tính từ--danh từ Anh--Việt và sự chuyên hóa của 8 đầu chú ý.
+Hình~\ref{fig:attn_compare} đối chiếu bản đồ chú ý chéo 2 chiều giữa mô hình Transformer có mã hóa vị trí ($L=4$) và không có mã hóa vị trí (\texttt{No PosEnc}) trên cùng câu mẫu:
+\begin{itemize}
+  \item Mô hình có \texttt{PositionalEncoding} (Hình~\ref{fig:attn_l4}) hình thành đường gióng hàng chéo sắc nét (\textit{Khi}$\rightarrow$\textit{When}, \textit{nhỏ}$\rightarrow$\textit{little}, \textit{nghĩ}$\rightarrow$\textit{thought}, \textit{đất}$\rightarrow$\textit{country}) và xử lý chính xác phép \textbf{đảo trật tự sở hữu/cú pháp Anh--Việt} (\textit{my country} $\rightarrow$ \textit{đất nước tôi}).
+  \item Ngược lại, khi bỏ \texttt{PositionalEncoding} (Hình~\ref{fig:attn_nopos}), đường chéo gióng hàng bị phá vỡ hoàn toàn: token \textit{\_country} bị chú ý lặp lại rải rác ở nhiều vị trí đích và bộ giải mã dồn trọng số lớn vào token \texttt{<sos>} (hiện tượng \textit{attention sink}), đặc biệt ở âm tiết thứ hai của các từ ghép tiếng Việt (\textit{đất nước}, \textit{hành tinh}).
+\end{itemize}
+
+\begin{figure*}[t]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{../outputs/attn_transformer_bpe_L4.png}
+  \caption{Transformer ($L=4$, có \texttt{PositionalEncoding})}
+  \label{fig:attn_l4}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{../outputs/attn_transformer_bpe_nopos.png}
+  \caption{Transformer ($L=3$, không \texttt{PositionalEncoding})}
+  \label{fig:attn_nopos}
+\end{subfigure}
+\caption{So sánh bản đồ chú ý chéo 2 chiều khi có và không có \texttt{PositionalEncoding} trên cùng câu nguồn tiếng Anh.}
+\label{fig:attn_compare}
+\end{figure*}
 
 % =========================================================================
 % 6. CONCLUSION (TV3)

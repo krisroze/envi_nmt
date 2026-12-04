@@ -14,12 +14,16 @@ End-to-end PyTorch implementation and comparative study of **Seq2Seq BiLSTM with
 | **BiLSTM + Bahdanau** (From Scratch) | BPE | 2.5563 | 12.89 | 25.91 | **26.71** |
 | **Transformer** (From Scratch) | Word-level | 2.1603 | 8.67 | 27.65 | **28.43** |
 | **Transformer** (From Scratch) | SentencePiece | **1.9120** | **6.77** | 27.44 | **28.30** |
-| **Transformer** (From Scratch) | BPE | 2.2288 | 9.29 | 27.52 | **28.63** |
+| **Transformer** (From Scratch, L=3) | BPE | 2.2288 | 9.29 | 27.52 | **28.63** |
+| **Transformer** (Ablation: L=2) | BPE | 2.2782 | 9.76 | 27.82 | **27.95** |
+| **Transformer** (Ablation: L=4) | BPE | 2.2039 | 9.06 | 28.43 | **28.55** |
+| **Transformer** (Ablation: No PosEnc) | BPE | 2.9631 | 19.36 | 14.42 | **15.00** |
 | **Pretrained EnViT5** (Fine-Tuned Baseline) | SentencePiece | 1.0318 | -- | 39.63 | **39.70** |
 
-### Training Dynamics & BLEU Comparison
+### Training Dynamics, BLEU Comparison & Length Ablation
 ![Learning Curves](outputs/fig_learning_curves.png)
 ![BLEU Comparison](outputs/fig_bleu_comparison.png)
+![Length Ablation](outputs/fig_ablation_length_bleu.png)
 
 ## Quickstart
 ```bash

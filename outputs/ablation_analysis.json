@@ -1,0 +1,112 @@
+{
+  "transformer_bpe_L2": {
+    "label": "Transformer (L=2)",
+    "n_test": 1268,
+    "bleu_greedy": 27.82,
+    "bleu_beam": 27.95,
+    "chrf2_beam": 47.03,
+    "bigram_rep_pct": 0.062,
+    "buckets": {
+      "<15": {
+        "n": 485,
+        "bleu": 28.81
+      },
+      "15-25": {
+        "n": 407,
+        "bleu": 28.5
+      },
+      "26-40": {
+        "n": 261,
+        "bleu": 27.86
+      },
+      ">40": {
+        "n": 115,
+        "bleu": 26.83
+      }
+    }
+  },
+  "transformer_bpe_L4": {
+    "label": "Transformer (L=4)",
+    "n_test": 1268,
+    "bleu_greedy": 28.43,
+    "bleu_beam": 28.55,
+    "chrf2_beam": 47.47,
+    "bigram_rep_pct": 0.045,
+    "buckets": {
+      "<15": {
+        "n": 485,
+        "bleu": 29.2
+      },
+      "15-25": {
+        "n": 407,
+        "bleu": 28.84
+      },
+      "26-40": {
+        "n": 261,
+        "bleu": 28.93
+      },
+      ">40": {
+        "n": 115,
+        "bleu": 27.3
+      }
+    }
+  },
+  "transformer_bpe_nopos": {
+    "label": "Transformer (No PosEnc, L=3)",
+    "n_test": 1268,
+    "bleu_greedy": 14.42,
+    "bleu_beam": 15.0,
+    "chrf2_beam": 36.22,
+    "bigram_rep_pct": 0.089,
+    "buckets": {
+      "<15": {
+        "n": 485,
+        "bleu": 21.88
+      },
+      "15-25": {
+        "n": 407,
+        "bleu": 15.97
+      },
+      "26-40": {
+        "n": 261,
+        "bleu": 13.32
+      },
+      ">40": {
+        "n": 115,
+        "bleu": 10.87
+      }
+    }
+  },
+  "qualitative_examples": [
+    {
+      "idx": 931,
+      "src": "So my big dream is to become an aircraft engineer and pilot when I grow up .",
+      "ref": "Ước mơ lớn nhất của tôi là trở thành một kỹ sư máy bay và phi công khi lớn lên .",
+      "L4": "Ước mơ lớn của tôi là trở thành một kỹ sư máy bay và phi công khi tôi lớn lên .",
+      "L2": "Ước mơ lớn của tôi là trở thành một kỹ sư máy bay và phi công khi tôi lớn lên .",
+      "nopos": "Vậy giấc mơ của tôi là một phi công lớn khi tôi phát triển máy bay .",
+      "bleu_L4": 77.7,
+      "bleu_nopos": 11.3
+    },
+    {
+      "idx": 1057,
+      "src": "Never the word \" I , \" and the word \" we \" 32 times .",
+      "ref": "Không bao giờ có từ \" Tôi , và từ \" chúng ta \" có 32 lần",
+      "L4": "Không bao giờ có từ \" Tôi \" và từ \" chúng ta \" 32 lần .",
+      "L2": "Chưa bao giờ từ \" Tôi , \" và từ \" chúng ta \" 32 lần .",
+      "nopos": "Tôi không bao giờ từ ' 32 lần và ' 32 lần ' chúng ta ' .",
+      "bleu_L4": 66.8,
+      "bleu_nopos": 8.8
+    },
+    {
+      "idx": 1137,
+      "src": "The project 's also made a big difference in the lives of the retouchers .",
+      "ref": "Dự án cũng tạo nên sự khác biệt lớn trong cuộc sống của những người sửa ảnh .",
+      "L4": "Dự án cũng tạo ra sự khác biệt lớn trong cuộc sống của những người phục vụ .",
+      "L2": "Dự án này cũng tạo ra sự khác biệt lớn trong cuộc sống của những kẻ phản ứng .",
+      "nopos": "Sự khác biệt lớn của dự án là trong đời sống .",
+      "bleu_L4": 66.5,
+      "bleu_nopos": 9.8
+    }
+  ]
+}
