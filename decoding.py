@@ -214,32 +214,33 @@ def beam_search_decode(
     log_probs = F.log_softmax(step_logits, dim=-1)  # [1, vocab_size]
     vocab_size = log_probs.size(-1)
 
-    # Pick top-K initial tokens: [1, beam_size]
-    topk_log_probs, topk_ids = log_probs.topk(beam_size, dim=-1)
+    # Pick top-K initial tokens: [1, init_k]
+    init_k = min(beam_size, vocab_size)
+    topk_log_probs, topk_ids = log_probs.topk(init_k, dim=-1)
 
-    # Expand states and masks to [beam_size, ...]
-    beam_indices = torch.zeros(beam_size, dtype=torch.long, device=device)
+    # Expand states and masks to [init_k, ...]
+    beam_indices = torch.zeros(init_k, dtype=torch.long, device=device)
     encoder_states = _reorder_beam_state(encoder_states, beam_indices)
-    src_mask_expanded = src_mask.expand(beam_size, -1, -1, -1)  # [beam_size, 1, 1, src_len]
+    src_mask_expanded = src_mask.expand(init_k, -1, -1, -1)  # [init_k, 1, 1, src_len]
 
     # Construct active beam tensors:
-    # seqs:        [beam_size, 2] (<sos>, first_token)
-    # scores:      [beam_size]
-    # attn_traces: [beam_size, 1, src_len]
+    # seqs:        [init_k, 2] (<sos>, first_token)
+    # scores:      [init_k]
+    # attn_traces: [init_k, 1, src_len]
     seqs = torch.cat(
         [
-            torch.full((beam_size, 1), sos_idx, dtype=torch.long, device=device),
-            topk_ids.view(beam_size, 1),
+            torch.full((init_k, 1), sos_idx, dtype=torch.long, device=device),
+            topk_ids.view(init_k, 1),
         ],
         dim=1,
     )
-    scores = topk_log_probs.view(beam_size)
-    attn_traces = step_attn.expand(beam_size, -1).unsqueeze(1).detach().cpu()  # [beam_size, 1, src_len]
+    scores = topk_log_probs.view(init_k)
+    attn_traces = step_attn.expand(init_k, -1).unsqueeze(1).detach().cpu()  # [init_k, 1, src_len]
 
     completed_hypotheses: List[Tuple[float, List[int], torch.Tensor]] = []
 
     # Check if any beam immediately generated <eos> at step 1
-    for b in range(beam_size):
+    for b in range(init_k):
         if seqs[b, -1].item() == eos_idx:
             completed_hypotheses.append(
                 (scores[b].item(), seqs[b, 1:].tolist(), attn_traces[b])

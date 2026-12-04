@@ -1,5 +1,6 @@
 # dataset.py
 import html
+import json
 import re
 import shutil
 import unicodedata
@@ -110,6 +111,12 @@ def download_iwslt15(cfg: NMTConfig) -> Path:
         shutil.copy(resolved["tst2012.vi"], cfg.raw_data_dir / "tst2012.vi")
         shutil.copy(resolved["tst2013.en"], cfg.raw_data_dir / "tst2013.en")
         shutil.copy(resolved["tst2013.vi"], cfg.raw_data_dir / "tst2013.vi")
+        provenance = {
+            "source_mode": "archive_full_splits",
+            "fallback_holdout_used": False,
+            "eval_splits_verified": True,
+            "resolved_files": {k: str(v.name) for k, v in resolved.items()},
+        }
     elif has_2012 or has_2013:
         test_en_src = resolved["tst2013.en"] if has_2013 else resolved["tst2012.en"]
         test_vi_src = resolved["tst2013.vi"] if has_2013 else resolved["tst2012.vi"]
@@ -122,6 +129,12 @@ def download_iwslt15(cfg: NMTConfig) -> Path:
             en_lines = f_en.readlines()
             vi_lines = f_vi.readlines()
 
+        if len(en_lines) != len(vi_lines):
+            raise ValueError(
+                f"Line count mismatch in split 'train' before holdout: "
+                f"train.en={len(en_lines)} vs train.vi={len(vi_lines)}"
+            )
+
         val_size = 1500
         with open(cfg.raw_data_dir / "train.en", "w", encoding="utf-8") as f_en, \
              open(cfg.raw_data_dir / "train.vi", "w", encoding="utf-8") as f_vi:
@@ -132,13 +145,39 @@ def download_iwslt15(cfg: NMTConfig) -> Path:
              open(cfg.raw_data_dir / "tst2012.vi", "w", encoding="utf-8") as f_vi:
             f_en.writelines(en_lines[-val_size:])
             f_vi.writelines(vi_lines[-val_size:])
+
+        provenance = {
+            "source_mode": "archive_single_eval_fallback",
+            "fallback_holdout_used": True,
+            "eval_splits_verified": False,
+            "holdout_val_size": val_size,
+            "resolved_files": {k: str(v.name) for k, v in resolved.items()},
+        }
     else:
         raise FileNotFoundError(
             f"Could not find validation/test splits among: {[p.name for p in all_files]}"
         )
 
+    provenance_path = cfg.raw_data_dir / "split_provenance.json"
+    with open(provenance_path, "w", encoding="utf-8") as f_prov:
+        json.dump(provenance, f_prov, indent=2, ensure_ascii=False)
+
     print(f"[Data] Successfully staged all 6 IWSLT'15 files into {cfg.raw_data_dir}")
     return cfg.raw_data_dir
+
+
+def _read_lines_exact(path: Path) -> List[str]:
+    """Reads text lines splitting strictly on CR/LF without Unicode separator surprises."""
+    with open(path, "r", encoding="utf-8") as f:
+        return [line.rstrip("\r\n") for line in f]
+
+
+def _infer_split_name(src_path: Path) -> str:
+    name = src_path.name
+    for suffix in (".clean.en", ".clean.vi", ".en.txt", ".vi.txt", ".en", ".vi"):
+        if name.lower().endswith(suffix):
+            return name[: -len(suffix)]
+    return src_path.stem
 
 
 def clean_text(text: str) -> str:
@@ -167,34 +206,62 @@ def prepare_parallel_corpus(
     Note: We NEVER filter validation/test splits so sacrebleu evaluation
     matches standard benchmark line counts.
     """
+    split_name = _infer_split_name(src_raw_path)
+
+    if src_raw_path.exists() and trg_raw_path.exists():
+        raw_src_lines = _read_lines_exact(src_raw_path)
+        raw_trg_lines = _read_lines_exact(trg_raw_path)
+        if len(raw_src_lines) != len(raw_trg_lines):
+            raise ValueError(
+                f"Line count mismatch in split '{split_name}': "
+                f"{src_raw_path.name} has {len(raw_src_lines)} lines vs "
+                f"{trg_raw_path.name} has {len(raw_trg_lines)} lines."
+            )
+    else:
+        raw_src_lines, raw_trg_lines = None, None
+
     if src_out_path.exists() and trg_out_path.exists():
-        with open(src_out_path, "r", encoding="utf-8") as f_src, \
-             open(trg_out_path, "r", encoding="utf-8") as f_trg:
-            src_lines = [line.strip() for line in f_src]
-            trg_lines = [line.strip() for line in f_trg]
+        src_lines = _read_lines_exact(src_out_path)
+        trg_lines = _read_lines_exact(trg_out_path)
+        if len(src_lines) != len(trg_lines):
+            raise ValueError(
+                f"Cached line count mismatch in split '{split_name}': "
+                f"{src_out_path.name} has {len(src_lines)} lines vs "
+                f"{trg_out_path.name} has {len(trg_lines)} lines."
+            )
         return src_lines, trg_lines
 
+    if raw_src_lines is None or raw_trg_lines is None:
+        raw_src_lines = _read_lines_exact(src_raw_path)
+        raw_trg_lines = _read_lines_exact(trg_raw_path)
+        if len(raw_src_lines) != len(raw_trg_lines):
+            raise ValueError(
+                f"Line count mismatch in split '{split_name}': "
+                f"{src_raw_path.name} has {len(raw_src_lines)} lines vs "
+                f"{trg_raw_path.name} has {len(raw_trg_lines)} lines."
+            )
+
     src_clean, trg_clean = [], []
-    with open(src_raw_path, "r", encoding="utf-8") as f_src, \
-         open(trg_raw_path, "r", encoding="utf-8") as f_trg:
-        for s_line, t_line in zip(f_src, f_trg):
-            s = clean_text(s_line)
-            t = clean_text(t_line)
+    for s_line, t_line in zip(raw_src_lines, raw_trg_lines):
+        s = clean_text(s_line)
+        t = clean_text(t_line)
 
-            if is_train:
-                # Skip empty lines or extreme length outliers during training
-                if not s or not t:
-                    continue
-                if len(s.split()) > max_words or len(t.split()) > max_words:
-                    continue
+        if is_train:
+            # Skip empty lines or extreme length outliers during training
+            if not s or not t:
+                continue
+            if len(s.split()) > max_words or len(t.split()) > max_words:
+                continue
 
-            src_clean.append(s)
-            trg_clean.append(t)
+        src_clean.append(s)
+        trg_clean.append(t)
 
+    src_out_path.parent.mkdir(parents=True, exist_ok=True)
+    trg_out_path.parent.mkdir(parents=True, exist_ok=True)
     with open(src_out_path, "w", encoding="utf-8") as f_src, \
          open(trg_out_path, "w", encoding="utf-8") as f_trg:
-        f_src.write("\n".join(src_clean) + "\n")
-        f_trg.write("\n".join(trg_clean) + "\n")
+        f_src.write(("\n".join(src_clean) + "\n") if src_clean else "")
+        f_trg.write(("\n".join(trg_clean) + "\n") if trg_clean else "")
 
     print(f"[Data] Saved {len(src_clean):,} cleaned pairs to {src_out_path.name} / {trg_out_path.name}")
     return src_clean, trg_clean

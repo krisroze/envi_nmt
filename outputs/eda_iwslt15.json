@@ -1,0 +1,244 @@
+{
+  "dataset": "IWSLT'15 English-Vietnamese",
+  "config": {
+    "src_vocab_size": 16000,
+    "trg_vocab_size": 16000,
+    "min_freq": 2,
+    "train_max_words": 100,
+    "oov_eval_split": "tst2013",
+    "oov_add_special_tokens": false
+  },
+  "provenance": {
+    "source_mode": "archive_full_splits",
+    "fallback_holdout_used": false,
+    "eval_splits_verified": true,
+    "resolved_files": {
+      "train.en": "train.en.txt",
+      "train.vi": "train.vi.txt",
+      "tst2012.en": "tst2012.en.txt",
+      "tst2012.vi": "tst2012.vi.txt",
+      "tst2013.en": "tst2013.en.txt",
+      "tst2013.vi": "tst2013.vi.txt"
+    }
+  },
+  "splits": {
+    "train": {
+      "is_train": true,
+      "num_pairs_before": 133317,
+      "num_pairs_after": 132406,
+      "num_pairs_filtered": 911,
+      "filtered_empty": 151,
+      "filtered_over_max_words": 760,
+      "before_clean": {
+        "en": {
+          "num_lines": 133317,
+          "total_words": 2706255,
+          "avg_len": 20.29939917639911,
+          "max_len": 628,
+          "unique_words": 54169
+        },
+        "vi": {
+          "num_lines": 133317,
+          "total_words": 3311508,
+          "avg_len": 24.83935282072054,
+          "max_len": 850,
+          "unique_words": 25615
+        }
+      },
+      "after_clean": {
+        "en": {
+          "num_lines": 132406,
+          "total_words": 2629324,
+          "avg_len": 19.858042686887302,
+          "max_len": 100,
+          "unique_words": 53238
+        },
+        "vi": {
+          "num_lines": 132406,
+          "total_words": 3210286,
+          "avg_len": 24.24577436067852,
+          "max_len": 100,
+          "unique_words": 25209
+        }
+      },
+      "en": {
+        "num_lines": 132406,
+        "total_words": 2629324,
+        "avg_len": 19.858042686887302,
+        "max_len": 100,
+        "unique_words": 53238
+      },
+      "vi": {
+        "num_lines": 132406,
+        "total_words": 3210286,
+        "avg_len": 24.24577436067852,
+        "max_len": 100,
+        "unique_words": 25209
+      }
+    },
+    "tst2012": {
+      "is_train": false,
+      "num_pairs_before": 1553,
+      "num_pairs_after": 1553,
+      "num_pairs_filtered": 0,
+      "filtered_empty": 0,
+      "filtered_over_max_words": 0,
+      "before_clean": {
+        "en": {
+          "num_lines": 1553,
+          "total_words": 27983,
+          "avg_len": 18.018673535093367,
+          "max_len": 93,
+          "unique_words": 3727
+        },
+        "vi": {
+          "num_lines": 1553,
+          "total_words": 34297,
+          "avg_len": 22.084352865421764,
+          "max_len": 122,
+          "unique_words": 2487
+        }
+      },
+      "after_clean": {
+        "en": {
+          "num_lines": 1553,
+          "total_words": 27983,
+          "avg_len": 18.018673535093367,
+          "max_len": 93,
+          "unique_words": 3727
+        },
+        "vi": {
+          "num_lines": 1553,
+          "total_words": 34297,
+          "avg_len": 22.084352865421764,
+          "max_len": 122,
+          "unique_words": 2487
+        }
+      },
+      "en": {
+        "num_lines": 1553,
+        "total_words": 27983,
+        "avg_len": 18.018673535093367,
+        "max_len": 93,
+        "unique_words": 3727
+      },
+      "vi": {
+        "num_lines": 1553,
+        "total_words": 34297,
+        "avg_len": 22.084352865421764,
+        "max_len": 122,
+        "unique_words": 2487
+      }
+    },
+    "tst2013": {
+      "is_train": false,
+      "num_pairs_before": 1268,
+      "num_pairs_after": 1268,
+      "num_pairs_filtered": 0,
+      "filtered_empty": 0,
+      "filtered_over_max_words": 0,
+      "before_clean": {
+        "en": {
+          "num_lines": 1268,
+          "total_words": 26728,
+          "avg_len": 21.0788643533123,
+          "max_len": 102,
+          "unique_words": 3917
+        },
+        "vi": {
+          "num_lines": 1268,
+          "total_words": 33682,
+          "avg_len": 26.563091482649842,
+          "max_len": 123,
+          "unique_words": 2660
+        }
+      },
+      "after_clean": {
+        "en": {
+          "num_lines": 1268,
+          "total_words": 26728,
+          "avg_len": 21.0788643533123,
+          "max_len": 102,
+          "unique_words": 3917
+        },
+        "vi": {
+          "num_lines": 1268,
+          "total_words": 33682,
+          "avg_len": 26.563091482649842,
+          "max_len": 123,
+          "unique_words": 2660
+        }
+      },
+      "en": {
+        "num_lines": 1268,
+        "total_words": 26728,
+        "avg_len": 21.0788643533123,
+        "max_len": 102,
+        "unique_words": 3917
+      },
+      "vi": {
+        "num_lines": 1268,
+        "total_words": 33682,
+        "avg_len": 26.563091482649842,
+        "max_len": 123,
+        "unique_words": 2660
+      }
+    }
+  },
+  "oov_tst2013": {
+    "word": {
+      "en": {
+        "vocab_size": 16000,
+        "unk_idx": 3,
+        "unk_count": 807,
+        "total_tokens": 27536,
+        "oov_rate": 0.029307088901801278,
+        "oov_pct": 2.930708890180128
+      },
+      "vi": {
+        "vocab_size": 13367,
+        "unk_idx": 3,
+        "unk_count": 218,
+        "total_tokens": 33868,
+        "oov_rate": 0.006436754458485887,
+        "oov_pct": 0.6436754458485887
+      }
+    },
+    "bpe": {
+      "en": {
+        "vocab_size": 16000,
+        "unk_idx": 3,
+        "unk_count": 1,
+        "total_tokens": 28725,
+        "oov_rate": 3.4812880765883375e-05,
+        "oov_pct": 0.0034812880765883376
+      },
+      "vi": {
+        "vocab_size": 16000,
+        "unk_idx": 3,
+        "unk_count": 1,
+        "total_tokens": 34160,
+        "oov_rate": 2.927400468384075e-05,
+        "oov_pct": 0.0029274004683840747
+      }
+    },
+    "sentencepiece": {
+      "en": {
+        "vocab_size": 16000,
+        "unk_idx": 3,
+        "unk_count": 1,
+        "total_tokens": 36193,
+        "oov_rate": 2.7629652142679525e-05,
+        "oov_pct": 0.0027629652142679524
+      },
+      "vi": {
+        "vocab_size": 16000,
+        "unk_idx": 3,
+        "unk_count": 1,
+        "total_tokens": 41084,
+        "oov_rate": 2.434037581540259e-05,
+        "oov_pct": 0.0024340375815402587
+      }
+    }
+  }
+}

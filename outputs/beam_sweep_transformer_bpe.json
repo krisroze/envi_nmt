@@ -1,0 +1,54 @@
+{
+  "experiment": "transformer_bpe",
+  "checkpoint": "transformer_bpe_best.pt",
+  "checkpoint_epoch": 17,
+  "model_type": "transformer",
+  "tokenizer_type": "bpe",
+  "split": "tst2013",
+  "device": "cuda",
+  "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "num_sentences": 1268,
+  "max_gen_len": 100,
+  "decode_pathway": "Single-sentence beam_search_decode for all K in {1, 2, 4, 8} (K=1 uses beam search K=1; batched greedy is a separate project mode).",
+  "timing_scope": "Wall-clock seconds via time.perf_counter() (with torch.cuda.synchronize before and after each pass on CUDA) covering the full evaluate_bleu pass: DataLoader iteration, beam_search_decode, detokenization, and SacreBLEU corpus_bleu.",
+  "beam_widths": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "results": [
+    {
+      "beam_size": 1,
+      "decode_method": "beam",
+      "label": "beam_k1",
+      "num_sentences": 1268,
+      "bleu": 27.61576820748725,
+      "beam_time_sec": 223.90016500001366
+    },
+    {
+      "beam_size": 2,
+      "decode_method": "beam",
+      "label": "beam_k2",
+      "num_sentences": 1268,
+      "bleu": 28.1054976630148,
+      "beam_time_sec": 258.59684529999504
+    },
+    {
+      "beam_size": 4,
+      "decode_method": "beam",
+      "label": "beam_k4",
+      "num_sentences": 1268,
+      "bleu": 28.204224864864674,
+      "beam_time_sec": 282.2779248000006
+    },
+    {
+      "beam_size": 8,
+      "decode_method": "beam",
+      "label": "beam_k8",
+      "num_sentences": 1268,
+      "bleu": 28.269272802000494,
+      "beam_time_sec": 345.43844539999554
+    }
+  ]
+}
